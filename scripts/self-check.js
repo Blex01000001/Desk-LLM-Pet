@@ -828,6 +828,19 @@ check('動畫檔名維持簡體供比對，介面顯示為繁體', () => {
   assert(readFile('src/main/ipc-handlers.js').includes('/点击回应|被吓|被鼠标|拖拽|'), '點擊反應的檔名比對應維持簡體');
 });
 
+check('右鍵選單的動作分組涵蓋全部內建動畫，且不重複', () => {
+  const { groupAnimations } = require('../src/renderer/menu/animation-groups');
+  const names = ['idle', 'click'].flatMap((dir) => (
+    fs.readdirSync(path.join(ROOT, 'assets/animations', dir)).filter((f) => f.endsWith('.webm'))
+  ));
+  const groups = groupAnimations(names.map((name) => ({ name, path: name })));
+  const grouped = groups.flatMap((group) => group.items.map((item) => item.name));
+  assertEqual(grouped.length, names.length, '分組後的動作數量');
+  assertEqual(new Set(grouped).size, names.length, '動作不應重複');
+  assert(!groups.some((group) => group.label === '其他'), '內建動畫應有明確分組');
+  assertEqual(groupAnimations([{ name: 'custom.webm', path: 'custom.webm' }])[0].label, '其他', '自訂動畫的分組');
+});
+
 check('渲染行程頁面的資源引用存在', () => {
   const pages = listFiles(SRC, (f) => f.endsWith('.html'));
   const problems = [];

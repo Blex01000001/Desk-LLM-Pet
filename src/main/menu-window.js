@@ -183,7 +183,7 @@ function hideMenuWindow() {
 /**
  * 選單渲染行程選中了某一項 → 收起選單並轉交桌寵執行
  * （動作語義只在 pet.js 裡實現一份，避免兩處邏輯不一致）
- * @param {{action?: string, pluginId?: string, command?: string}} payload
+ * @param {{action?: string, animation?: string, pluginId?: string, command?: string}} payload
  */
 function sendMenuSelection(payload) {
   hideMenuWindow();

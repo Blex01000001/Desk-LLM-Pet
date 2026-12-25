@@ -7,8 +7,18 @@
 // ====== DOM 元素 ======
 const elements = {
   menu: document.getElementById('menu'),
-  pluginHost: document.getElementById('plugin-menu-items')
+  pluginHost: document.getElementById('plugin-menu-items'),
+  mainPage: document.getElementById('main-page'),
+  animationPage: document.getElementById('animation-page'),
+  animationBack: document.getElementById('animation-back'),
+  animationTitle: document.getElementById('animation-title'),
+  animationList: document.getElementById('animation-list')
 };
+
+/** 動作分組（每次進入「選擇動作」時重新取得） */
+let animationGroups = [];
+/** 選單展開序號：重新展開後，作廢還沒完成的動作清單載入 */
+let showToken = 0;
 
 /**
  * 測量選單內容尺寸並回報主行程
@@ -27,8 +37,10 @@ function reportSize() {
   const prevMaxHeight = menu.style.maxHeight;
   menu.style.maxWidth = 'none';
   menu.style.maxHeight = 'none';
-  const width = Math.ceil(menu.scrollWidth + padX);
-  const height = Math.ceil(menu.scrollHeight + padY);
+  // 用含邊框的實際尺寸：scrollWidth / scrollHeight 不含邊框，視窗會小 2px，平白多出捲軸並截斷文字
+  const menuStyle = getComputedStyle(menu);
+  const width = Math.ceil(parseFloat(menuStyle.width) + padX);
+  const height = Math.ceil(parseFloat(menuStyle.height) + padY);
   menu.style.maxWidth = prevMaxWidth;
   menu.style.maxHeight = prevMaxHeight;
 
@@ -70,8 +82,65 @@ function renderPluginItems(items) {
   host.classList.remove('hidden');
 }
 
+// ====== 選擇動作 ======
+
+/** 切換選單頁面 */
+function showPage(page) {
+  elements.mainPage.classList.toggle('hidden', page !== 'main');
+  elements.animationPage.classList.toggle('hidden', page === 'main');
+  elements.animationPage.dataset.page = page;
+  elements.animationList.scrollTop = 0;
+}
+
+/** 展開中切換頁面：按新內容重新調整視窗大小 */
+function switchPage(page) {
+  showPage(page);
+  requestAnimationFrame(() => reportSize());
+}
+
+/** 進入「選擇動作」：取得全部動作並顯示分組 */
+async function openAnimationGroups() {
+  const token = showToken;
+  let animations = [];
+  try {
+    const available = await window.menuAPI.getAvailableAnimations();
+    animations = [...(available.idle || []), ...(available.click || [])];
+  } catch (e) {
+    console.warn('動作清單載入失敗:', e && e.message);
+  }
+  if (token !== showToken) return;
+  animationGroups = groupAnimations(animations);
+  renderAnimationGroups();
+}
+
+/** 第一層：分組 */
+function renderAnimationGroups() {
+  elements.animationTitle.textContent = '選擇動作';
+  elements.animationList.innerHTML = animationGroups.length === 0
+    ? '<div class="menu-item"><span class="menu-label">沒有可用的動作</span></div>'
+    : animationGroups.map((group, index) => (
+      `<div class="menu-item" data-group="${index}" role="menuitem">` +
+      `<span class="menu-icon">${group.icon}</span><span class="menu-label">${escapeHtml(group.label)}</span>` +
+      `<span class="menu-count">${group.items.length}</span><span class="menu-arrow">›</span></div>`
+    )).join('');
+  switchPage('groups');
+}
+
+/** 第二層：分組裡的動作 */
+function renderAnimations(group) {
+  elements.animationTitle.textContent = group.label;
+  elements.animationList.innerHTML = group.items.map((item) => {
+    const label = escapeHtml(toAnimationDisplayName(item.name.replace(/\.webm$/i, '')));
+    return `<div class="menu-item" data-animation="${escapeAttr(item.path)}" title="${label}" role="menuitem">` +
+      `<span class="menu-label">${label}</span></div>`;
+  }).join('');
+  switchPage('animations');
+}
+
 /** 展開選單：渲染最新內容 → 量尺寸 → 回報主行程 */
 async function showMenu() {
+  showToken += 1;
+  showPage('main');
   renderPluginItems(await loadPluginItems());
 
   // 重新播放入場動畫
@@ -92,10 +161,19 @@ async function showMenu() {
 elements.menu.addEventListener('click', (e) => {
   const item = e.target.closest('.menu-item');
   if (!item) return;
-  if (item.dataset.pluginId) {
+  if (item === elements.animationBack) {
+    if (elements.animationPage.dataset.page === 'animations') renderAnimationGroups();
+    else switchPage('main');
+  } else if (item.dataset.page === 'groups') {
+    openAnimationGroups();
+  } else if (item.dataset.group) {
+    renderAnimations(animationGroups[Number(item.dataset.group)]);
+  } else if (item.dataset.animation) {
+    window.menuAPI.select({ animation: item.dataset.animation });
+  } else if (item.dataset.pluginId) {
     window.menuAPI.select({ pluginId: item.dataset.pluginId, command: item.dataset.command || '' });
-  } else {
-    window.menuAPI.select({ action: item.dataset.action || '' });
+  } else if (item.dataset.action) {
+    window.menuAPI.select({ action: item.dataset.action });
   }
 });
 

@@ -216,14 +216,14 @@ async function main() {
 
   const menuDom = await menu.win.webContents.executeJavaScript(
     `({
-       labels: [...document.querySelectorAll('#menu .menu-item .menu-label')].map((el) => el.textContent.trim()),
-       items: document.querySelectorAll('#menu .menu-item').length,
-       separators: document.querySelectorAll('#menu .menu-separator').length
+       labels: [...document.querySelectorAll('#main-page .menu-item .menu-label')].map((el) => el.textContent.trim()),
+       items: document.querySelectorAll('#main-page .menu-item').length,
+       separators: document.querySelectorAll('#main-page .menu-separator').length
      })`
   ).catch((e) => ({ error: e.message }));
 
   record('右鍵選單頁面：本體項 + 外掛項都渲染，並按內容回報自適應尺寸',
-    menuDom.items === 5 && menuDom.labels.includes('AI 對話') && menuDom.labels.includes('退出') &&
+    menuDom.items === 6 && menuDom.labels.includes('選擇動作') && menuDom.labels.includes('AI 對話') && menuDom.labels.includes('退出') &&
     reportedMenuSize && reportedMenuSize.width > 60 && reportedMenuSize.height > 100,
     `items=${menuDom.items} size=${JSON.stringify(reportedMenuSize)} labels=${JSON.stringify(menuDom.labels)}`);
 
@@ -469,11 +469,11 @@ async function main() {
       ? computeMenuBounds({ anchor, size: normalSize, workArea })
       : null;
     const itemCount = await realMenuWin.webContents.executeJavaScript(
-      `document.querySelectorAll('#menu .menu-item').length`
+      `document.querySelectorAll('#main-page .menu-item').length`
     ).catch(() => 0);
 
     record('右鍵選單視窗：按選單內容自適應尺寸，並貼在滑鼠位置',
-      opened.success === true && !!expected && itemCount === 5 && menuShown === 1 &&
+      opened.success === true && !!expected && itemCount === 6 && menuShown === 1 &&
       normalBounds.width === expected.width && normalBounds.height === expected.height &&
       normalBounds.x === expected.x && normalBounds.y === expected.y,
       `size=${JSON.stringify(normalSize)} bounds=${JSON.stringify(normalBounds)} items=${itemCount}`);

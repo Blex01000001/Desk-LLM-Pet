@@ -222,6 +222,7 @@ function setupIpcListeners() {
     window.petAPI.onMenuAction((payload) => {
       if (!payload) return;
       if (payload.pluginId) runPluginCommand(payload.pluginId, payload.command);
+      else if (payload.animation) playChosenAnimation(payload.animation);
       else handleMenuAction(payload.action);
     });
   }
@@ -529,6 +530,25 @@ function playClickAnimation() {
     state.isPlayingClick = false;
     playRandomIdle();
   });
+}
+
+/**
+ * 播放使用者在右鍵選單選中的動作：播完一遍後回到閒置動畫
+ * @param {string} filePath 相對於專案根目錄的影片路徑
+ */
+async function playChosenAnimation(filePath) {
+  let anim = null;
+  try {
+    const { idle = [], click = [] } = await window.petAPI.getAvailableAnimations();
+    anim = [...idle, ...click].find((a) => a.path === filePath);
+  } catch (e) { console.error('載入動畫列表失敗:', e); }
+  if (!anim) { showBubble('⚠️ 找不到這個動作', 2000); return; }
+  if (state.isDragging) return;
+
+  state.isPlayingClick = false;
+  state.isPlayingDrag = false;
+  state.currentIdleFile = anim.name;
+  playVideo(anim.path, false, playRandomIdle);
 }
 
 /**
