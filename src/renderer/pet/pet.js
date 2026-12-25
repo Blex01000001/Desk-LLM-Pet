@@ -21,7 +21,6 @@ const state = {
   dragAnimTriggered: false,    // 是否已觸發拖曳動畫
   lastClickAt: 0,              // 上一次單擊時間，用於判定雙擊
 
-  autoIdleTimer: null,
   balanceTimer: null,
   placeholderAnimId: null,
 
@@ -40,7 +39,6 @@ const state = {
   config: {
     opacity: 1.0,
     scale: 1.0,
-    idleInterval: 15000,
     crop: 0.55,
     cropOffsetX: 0,
     cropOffsetY: 0
@@ -53,6 +51,8 @@ const state = {
 const BALANCE_FIRST_DELAY = 3000;
 /** 手動點擊觸發餘額查詢的最小間隔（毫秒），避免連點刷介面 */
 const BALANCE_MANUAL_COOLDOWN = 5000;
+/** 動畫載入失敗後，換下一個閒置動畫前的等待時間（毫秒） */
+const VIDEO_ERROR_RETRY_DELAY = 3000;
 /** 雙擊判定閾值（毫秒）：拿不到系統點擊次數時，兩次單擊間隔小於它算一次雙擊 */
 const DOUBLE_CLICK_MS = 400;
 
@@ -74,7 +74,7 @@ async function init() {
   setupEventListeners();
   setupDropSafetyGuard();
   setupIpcListeners();
-  startIdleAnimation();
+  playRandomIdle();
   startBalanceTimer();
 
   // 啟動後稍作延遲展示一次餘額，讓使用者確認配置是否生效
@@ -300,9 +300,6 @@ function triggerDragAnimation() {
 
   const animPath = state.dragAnimPath;
   if (animPath) {
-    const video = elements.video;
-    // 移除之前所有的 ended 監聽器
-    video.onended = null;
     playVideoOnce(animPath, () => {
       // 拖曳動畫結束後循環播放
       if (state.isPlayingDrag) {
@@ -507,14 +504,7 @@ function setupDropSafetyGuard() {
 
 // ====== 動畫控制 ======
 
-function startIdleAnimation() {
-  playRandomIdle();
-  if (state.autoIdleTimer) clearInterval(state.autoIdleTimer);
-  state.autoIdleTimer = setInterval(() => {
-    if (!state.isPlayingClick && !state.isPlayingDrag) playRandomIdle();
-  }, state.config.idleInterval);
-}
-
+/** 隨機播放一個閒置動畫：只播一遍，播完接著換下一個 */
 function playRandomIdle() {
   if (state.idlePool.length === 0) { createPlaceholderAnimation(); return; }
   let idx;
@@ -522,9 +512,12 @@ function playRandomIdle() {
   else { do { idx = Math.floor(Math.random() * state.idlePool.length); } while (state.idlePool[idx].name === state.currentIdleFile); }
   const anim = state.idlePool[idx];
   state.currentIdleFile = anim.name;
-  playVideo(anim.path, true);
+  // 只有一個閒置動畫時沒有下一個可換，直接循環
+  if (state.idlePool.length === 1) playVideo(anim.path, true);
+  else playVideo(anim.path, false, playRandomIdle);
 }
 
+/** 播放點擊反應動畫：完整播完一遍後回到閒置動畫 */
 function playClickAnimation() {
   if (state.clickPool.length === 0) return;
   state.isPlayingClick = true;
@@ -532,29 +525,20 @@ function playClickAnimation() {
   const idx = Math.floor(Math.random() * state.clickPool.length);
   const anim = state.clickPool[idx];
   state.currentClickFile = anim.name;
-  playVideo(anim.path, false);
-
-  const video = elements.video;
-  const onEnded = () => {
+  playVideo(anim.path, false, () => {
     state.isPlayingClick = false;
-    video.removeEventListener('ended', onEnded);
-    if (!state.isPlayingDrag) playRandomIdle();
-  };
-  video.addEventListener('ended', onEnded);
-
-  setTimeout(() => {
-    if (state.isPlayingClick) {
-      state.isPlayingClick = false;
-      video.removeEventListener('ended', onEnded);
-      if (!state.isPlayingDrag) playRandomIdle();
-    }
-  }, 5000);
+    playRandomIdle();
+  });
 }
 
 /**
  * 播放影片（循環或單次）
+ * 結束回呼統一放在 video.onended，換影片時會一併換掉，舊影片的回呼不會誤觸發
+ * @param {string} filePath 相對於專案根目錄的影片路徑
+ * @param {boolean} [loop] 是否循環
+ * @param {Function|null} [onEnded] 單次播放結束後的回呼
  */
-function playVideo(filePath, loop = true) {
+function playVideo(filePath, loop = true, onEnded = null) {
   const video = elements.video;
   video.style.display = '';
   const canvas = document.getElementById('placeholder-canvas');
@@ -564,6 +548,7 @@ function playVideo(filePath, loop = true) {
   video.classList.add('switching');
   const fullPath = getAssetPath(filePath);
   video.loop = loop;
+  video.onended = onEnded;
   video.src = fullPath;
 
   video.play().then(() => {
@@ -589,15 +574,15 @@ function playVideoOnce(filePath, onEnded) {
   video.src = fullPath;
 
   const handler = () => {
-    video.removeEventListener('ended', handler);
+    video.onended = null;
     if (onEnded) onEnded();
   };
-  video.addEventListener('ended', handler);
+  video.onended = handler;
 
   video.play().catch((e) => {
     console.warn('拖曳動畫播放失敗:', e.message);
-    video.removeEventListener('ended', handler);
-    if (onEnded) onEnded();
+    // 已經換成別的影片時，不要動到新影片的回呼
+    if (video.onended === handler) handler();
   });
 }
 
@@ -620,7 +605,15 @@ function onVideoError(e) {
   console.warn('影片載入錯誤:', decodeURIComponent(src.substring(src.lastIndexOf('/') + 1)));
   if (!src || src === 'file:///' || src === 'file://') {
     createPlaceholderAnimation();
+    return;
   }
+
+  // 載入失敗的影片不會觸發 ended，稍後主動換下一個，避免桌寵停住
+  setTimeout(() => {
+    if (!video.error || video.src !== src || state.isPlayingDrag) return;
+    state.isPlayingClick = false;
+    playRandomIdle();
+  }, VIDEO_ERROR_RETRY_DELAY);
 }
 
 // ====== Canvas 佔位動畫 ======
