@@ -56,12 +56,22 @@ ffmpeg -i input.mov -c:v vp9 -pix_fmt yuva420p output.webm
 
 ## 3. 新增角色
 
+### 匯入角色包
+
+右鍵桌寵 → 切換角色 → **匯入角色包…**，選擇下載好的 `.zip`（不用先解壓），桌寵會立刻換成新角色。支援 dsh-pet 格式：`<id>-config.json` 加上 `<id>-animation/*.webm`。
+
+- 閒置、點擊和拖曳動畫依角色包的設定分類；轉身、移動、入睡等銜接動作不會隨機播放，但可以在「選擇動作」裡選。
+- 重新匯入同一個角色會更新它；更新前請先換成別的角色，Windows 不能替換正在播放的檔案。要移除角色，刪掉下面 `characters/` 裡對應的資料夾即可。
+
+### 自己建立角色
+
 在使用者資料目錄的 `characters/` 裡建立一個資料夾（名稱用英文）。Windows 是 `%APPDATA%\deskllmpet\characters\`，macOS 是 `~/Library/Application Support/deskllmpet/characters/`；`characters` 不存在時請自己建立。
 
 ```text
 characters/<id>/character.json   # {"name": "小白", "icon": "🐶"}
 characters/<id>/idle/*.webm      # 閒置動畫
 characters/<id>/click/*.webm     # 點擊反應動畫
+characters/<id>/extra/*.webm     # 可省略：只能從「選擇動作」播放
 ```
 
 下次開啟右鍵選單 → 切換角色就會列出它。檔名就是選單上的動作名稱，格式要求同上；檔名含「被鼠标拖拽」的動畫會在拖曳時播放，沒有的話拖曳時維持目前動畫。

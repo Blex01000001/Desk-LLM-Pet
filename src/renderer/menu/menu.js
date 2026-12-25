@@ -106,7 +106,7 @@ async function openAnimationGroups() {
   let animations = [];
   try {
     const available = await window.menuAPI.getAvailableAnimations();
-    animations = [...(available.idle || []), ...(available.click || [])];
+    animations = [...(available.idle || []), ...(available.click || []), ...(available.extra || [])];
   } catch (e) {
     console.warn('動作清單載入失敗:', e && e.message);
   }
@@ -135,7 +135,8 @@ async function openCharacters() {
     `<div class="menu-item" data-character="${escapeAttr(item.id)}" role="menuitemradio" aria-checked="${item.active}">` +
     `<span class="menu-icon">${escapeHtml(item.icon)}</span><span class="menu-label">${escapeHtml(item.name)}</span>` +
     `${item.active ? '<span class="menu-count">✓</span>' : ''}</div>`
-  )).join('');
+  )).join('') + '<div class="menu-item" data-import="character" role="menuitem">' +
+    '<span class="menu-icon">📦</span><span class="menu-label">匯入角色包…</span></div>';
   switchPage('characters');
 }
 
@@ -194,6 +195,8 @@ elements.menu.addEventListener('click', (e) => {
     openAnimationGroups();
   } else if (item.dataset.page === 'characters') {
     openCharacters();
+  } else if (item.dataset.import) {
+    window.menuAPI.importCharacter();
   } else if (item.dataset.character) {
     window.menuAPI.setCharacter(item.dataset.character);
   } else if (item.dataset.group) {
