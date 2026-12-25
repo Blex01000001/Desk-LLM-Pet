@@ -19,6 +19,9 @@ contextBridge.exposeInMainWorld('petAPI', {
   // 氣泡（由獨立的氣泡視窗顯示）
   showBubble: (payload) => ipcRenderer.invoke('pet-show-bubble', payload),
 
+  // 回報目前動畫的原始解析度（桌寵大小的上限）
+  reportVideoSize: (size) => ipcRenderer.send('pet-video-size', size),
+
   // 視窗操作
   moveWindow: (payload) => ipcRenderer.send('move-pet-window', payload),
   openSettings: () => ipcRenderer.invoke('open-settings-window'),

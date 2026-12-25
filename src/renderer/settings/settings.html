@@ -114,10 +114,10 @@
           <div class="form-group">
             <label for="pet-scale">寵物大小</label>
             <div class="range-wrapper">
-              <input type="range" id="pet-scale" min="0.5" max="2" step="0.1" value="1">
+              <input type="range" id="pet-scale" min="0.5" max="2" step="any" value="1">
               <span class="range-value" id="scale-value">1.0x</span>
             </div>
-            <span class="form-hint">只改變寵物大小。</span>
+            <span class="form-hint" id="scale-hint">拖動時立即套用，最大為動畫的原始解析度。</span>
           </div>
         </div>
 

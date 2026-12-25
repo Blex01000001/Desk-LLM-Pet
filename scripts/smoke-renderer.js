@@ -289,6 +289,26 @@ async function main() {
     phraseUi.box === true && phraseUi.preview === true && /餘額/.test(phraseUi.hint || ''),
     JSON.stringify(phraseUi));
 
+  // 桌寵頁面載入動畫後回報解析度，設定頁的滑桿上限要等於它（除以螢幕縮放）
+  const sizeUi = await settings.win.webContents.executeJavaScript(
+    `(async () => {
+       await refreshSizeLimit();
+       const slider = document.getElementById('pet-scale');
+       slider.value = '99';
+       slider.dispatchEvent(new Event('input'));
+       return {
+         limit: await window.settingsAPI.getPetSizeLimit(),
+         value: Number(slider.value),
+         label: document.getElementById('scale-value').textContent
+       };
+     })()`
+  ).catch((e) => ({ error: e.message }));
+  const expectedMax = 640 / screen.getPrimaryDisplay().scaleFactor / 300;
+  record('設定頁面：桌寵大小最大為動畫的原始解析度',
+    !!sizeUi.limit && sizeUi.limit.width === 640 && sizeUi.limit.height === 360 &&
+    Math.abs(sizeUi.value - expectedMax) < 0.001 && sizeUi.label === '100%',
+    JSON.stringify(sizeUi));
+
   // 關於頁版本號應當來自主行程（真實應用裡 = package.json 的 version；
   // 冒煙測試是 `electron script.js` 直接跑腳本，主行程只能報到 Electron 自己的版本）
   const aboutVersion = await settings.win.webContents.executeJavaScript(
