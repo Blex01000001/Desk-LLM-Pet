@@ -1,8 +1,8 @@
 /**
- * AI 对话插件 - 渲染进程预加载脚本
+ * AI 對話外掛 - 渲染行程預載入腳本
  *
- * 所有通道都由宿主命名空间化：plugin:llm-chat:*
- * 因此本插件不可能与本体或其它插件的通道冲突。
+ * 所有通道都由宿主命名空間化：plugin:llm-chat:*
+ * 因此本外掛不可能與本體或其它外掛的通道衝突。
  */
 
 const { contextBridge, ipcRenderer } = require('electron');
@@ -14,7 +14,7 @@ contextBridge.exposeInMainWorld('chatAPI', {
   // 配置
   getConfig: () => ipcRenderer.invoke(channel('get-config')),
 
-  // 会话
+  // 會話
   listConversations: () => ipcRenderer.invoke(channel('list-conversations')),
   getActiveConversation: () => ipcRenderer.invoke(channel('get-active-conversation')),
   createConversation: (title) => ipcRenderer.invoke(channel('create-conversation'), title),
@@ -23,15 +23,15 @@ contextBridge.exposeInMainWorld('chatAPI', {
   setActiveConversation: (id) => ipcRenderer.invoke(channel('set-active-conversation'), id),
   clearConversation: (id) => ipcRenderer.invoke(channel('clear-conversation'), id),
 
-  // 发送 / 取消
+  // 傳送 / 取消
   sendMessage: (payload) => ipcRenderer.send(channel('send-message'), payload),
   cancelStream: (requestId) => ipcRenderer.send(channel('cancel-stream'), { requestId }),
 
-  // 窗口控制
+  // 視窗控制
   minimizeWindow: () => ipcRenderer.invoke(channel('minimize-window')),
   closeWindow: () => ipcRenderer.invoke(channel('close-window')),
 
-  // 打开本体设置页
+  // 開啟本體設定頁
   openHostSettings: () => ipcRenderer.invoke(channel('open-host-settings')),
 
   // 事件

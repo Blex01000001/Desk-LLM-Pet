@@ -1,7 +1,7 @@
 /**
- * 可视化设置窗口管理
- * 提供 LLM API、动画素材、宠物行为的可视化配置
- * 根据平台自动选择标题栏样式
+ * 視覺化設定視窗管理
+ * 提供 LLM API、動畫素材、寵物行為的視覺化配置
+ * 根據平台自動選擇標題欄樣式
  */
 
 const { BrowserWindow } = require('electron');
@@ -9,14 +9,14 @@ const path = require('path');
 
 let settingsWindow = null;
 
-/** 当前平台 */
+/** 當前平台 */
 const isMac = process.platform === 'darwin';
 
 /**
- * 创建设置窗口
+ * 建立設定視窗
  */
 function createSettingsWindow() {
-  // 如果已存在，则聚焦
+  // 如果已存在，則聚焦
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.show();
     settingsWindow.focus();
@@ -28,7 +28,7 @@ function createSettingsWindow() {
     height: 650,
     minWidth: 600,
     minHeight: 500,
-    title: 'DeskLLMPet - 设置',
+    title: 'DeskLLMPet - 設定',
     backgroundColor: '#1a1a2e',
     skipTaskbar: false,
     resizable: true,
@@ -40,30 +40,30 @@ function createSettingsWindow() {
   };
 
   if (isMac) {
-    // macOS: 使用 hiddenInset 标题栏，红绿灯自动浮在左上角
+    // macOS: 使用 hiddenInset 標題欄，紅綠燈自動浮在左上角
     windowOpts.titleBarStyle = 'hiddenInset';
     windowOpts.frame = true;
     windowOpts.vibrancy = 'under-window';
     windowOpts.visualEffectState = 'active';
     windowOpts.trafficLightPosition = { x: 12, y: 12 };
   } else {
-    // Windows: 完全自定义标题栏
+    // Windows: 完全自訂標題欄
     windowOpts.frame = false;
     windowOpts.titleBarStyle = 'hidden';
   }
 
   settingsWindow = new BrowserWindow(windowOpts);
 
-  // 加载设置页面
+  // 載入設定頁面
   const settingsHtmlPath = path.join(__dirname, '..', 'renderer', 'settings', 'settings.html');
   settingsWindow.loadFile(settingsHtmlPath);
 
-  // 传递平台信息
+  // 傳遞平台資訊
   settingsWindow.webContents.on('did-finish-load', () => {
     settingsWindow.webContents.send('platform-info', { isMac });
   });
 
-  // 窗口关闭时释放引用
+  // 視窗關閉時釋放引用
   settingsWindow.on('closed', () => {
     settingsWindow = null;
   });
@@ -72,7 +72,7 @@ function createSettingsWindow() {
 }
 
 /**
- * 获取设置窗口实例
+ * 取得設定視窗實例
  */
 function getSettingsWindow() {
   return settingsWindow;

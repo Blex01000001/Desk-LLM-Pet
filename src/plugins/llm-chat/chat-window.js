@@ -1,18 +1,18 @@
 /**
- * 对话窗口管理（插件私有）
- * 窗口通过宿主 ctx.createWindow 创建：宿主统一注入 preload、上下文隔离与导航兜底
+ * 對話視窗管理（外掛私有）
+ * 視窗透過宿主 ctx.createWindow 建立：宿主統一注入 preload、上下文隔離與導航兜底
  */
 
 const path = require('path');
 
 const isMac = process.platform === 'darwin';
 
-/** 单例窗口引用 */
+/** 單例視窗引用 */
 let chatWindow = null;
 
 /**
- * 创建 / 聚焦对话窗口
- * @param {Object} ctx 插件上下文
+ * 建立 / 聚焦對話視窗
+ * @param {Object} ctx 外掛上下文
  * @returns {Object} BrowserWindow
  */
 function createChatWindow(ctx) {
@@ -27,7 +27,7 @@ function createChatWindow(ctx) {
     height: 640,
     minWidth: 520,
     minHeight: 420,
-    title: 'DeskLLMPet - AI 对话',
+    title: 'DeskLLMPet - AI 對話',
     backgroundColor: '#1a1a2e',
     skipTaskbar: false,
     resizable: true,
@@ -35,13 +35,13 @@ function createChatWindow(ctx) {
   };
 
   if (isMac) {
-    // macOS：保留原生红绿灯，标题栏内嵌
+    // macOS：保留原生紅綠燈，標題欄內嵌
     windowOptions.titleBarStyle = 'hiddenInset';
     windowOptions.trafficLightPosition = { x: 12, y: 12 };
     windowOptions.vibrancy = 'under-window';
     windowOptions.visualEffectState = 'active';
   } else {
-    // Windows / Linux：完全自定义标题栏
+    // Windows / Linux：完全自訂標題欄
     windowOptions.frame = false;
     windowOptions.titleBarStyle = 'hidden';
   }
@@ -60,7 +60,7 @@ function createChatWindow(ctx) {
   return win;
 }
 
-/** 当前窗口（可能为 null） */
+/** 當前視窗（可能為 null） */
 function getChatWindow() {
   if (chatWindow && chatWindow.isDestroyed()) chatWindow = null;
   return chatWindow;

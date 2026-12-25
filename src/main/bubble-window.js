@@ -1,10 +1,10 @@
 /**
- * 气泡悬浮窗口
+ * 氣泡懸浮視窗
  *
- * 为什么单独开一个窗口：
- *   宠物窗口会按「窗口裁剪」收紧到只剩动画主体，窗口很小；
- *   气泡放在宠物窗口里就会又小又挡住宠物。
- *   所以气泡用独立的透明置顶窗口，可以任意大小、任意位置，并且鼠标完全穿透。
+ * 為什麼單獨開一個視窗：
+ *   寵物視窗會按「視窗裁剪」收緊到只剩動畫主體，視窗很小；
+ *   氣泡放在寵物視窗裡就會又小又擋住寵物。
+ *   所以氣泡用獨立的透明置頂視窗，可以任意大小、任意位置，並且滑鼠完全穿透。
  */
 
 const { BrowserWindow, screen } = require('electron');
@@ -13,14 +13,14 @@ const { getBubbleConfig } = require('../shared/store');
 const { getPetWindow } = require('./pet-window');
 
 let bubbleWindow = null;
-/** 气泡内容尺寸（由气泡渲染进程测量后回传） */
+/** 氣泡內容尺寸（由氣泡渲染行程測量後回傳） */
 let contentSize = { width: 280, height: 90 };
-/** 是否有待显示的内容（等尺寸回传后再显示，避免闪一下） */
+/** 是否有待顯示的內容（等尺寸回傳後再顯示，避免閃一下） */
 let pendingShow = false;
 
 const isMac = process.platform === 'darwin';
 
-/** 创建（或复用）气泡窗口 */
+/** 建立（或重複使用）氣泡視窗 */
 function createBubbleWindow() {
   if (bubbleWindow && !bubbleWindow.isDestroyed()) return bubbleWindow;
 
@@ -35,7 +35,7 @@ function createBubbleWindow() {
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
-    // 不抢焦点：气泡是纯展示，绝不能打断用户正在做的事
+    // 不搶焦點：氣泡是純展示，絕不能打斷使用者正在做的事
     focusable: false,
     skipTaskbar: true,
     hasShadow: false,
@@ -49,7 +49,7 @@ function createBubbleWindow() {
 
   bubbleWindow.setAlwaysOnTop(true, isMac ? 'screen-saver' : 'floating');
   bubbleWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  // 完全鼠标穿透，气泡永远不会挡住点击 / 拖拽宠物
+  // 完全滑鼠穿透，氣泡永遠不會擋住點擊 / 拖曳寵物
   bubbleWindow.setIgnoreMouseEvents(true);
 
   bubbleWindow.loadFile(path.join(__dirname, '..', 'renderer', 'bubble', 'bubble.html'));
@@ -64,7 +64,7 @@ function getBubbleWindow() {
 }
 
 /**
- * 把气泡窗口摆到宠物正上方（可按设置偏移），并限制在屏幕内
+ * 把氣泡視窗擺到寵物正上方（可按設定偏移），並限制在螢幕內
  */
 function positionBubble() {
   const win = getBubbleWindow();
@@ -79,11 +79,11 @@ function positionBubble() {
   const display = screen.getDisplayNearestPoint({ x: petX, y: petY });
   const area = display.workArea;
 
-  // 默认：气泡底边贴着宠物顶边，水平居中对齐宠物
+  // 預設：氣泡底邊貼著寵物頂邊，水平置中對齊寵物
   let x = Math.round(petX + petW / 2 - bw / 2 + (Number(cfg.offsetX) || 0));
   let y = Math.round(petY - bh + (Number(cfg.offsetY) || 0));
 
-  // 上方放不下就贴着宠物顶部（而不是跑出屏幕）
+  // 上方放不下就貼著寵物頂部（而不是跑出螢幕）
   if (y < area.y + 4) y = Math.max(area.y + 4, petY + 4);
 
   x = Math.min(Math.max(x, area.x + 4), area.x + area.width - bw - 4);
@@ -93,11 +93,11 @@ function positionBubble() {
 }
 
 /**
- * 显示气泡
+ * 顯示氣泡
  * @param {Object} payload { kind: 'text'|'balance', text, data, duration }
  */
 function showBubble(payload) {
-  // 宠物被隐藏时不弹气泡（例如托盘里点了「隐藏桌宠」）
+  // 寵物被隱藏時不彈氣泡（例如系統匣裡點了「隱藏桌寵」）
   const pet = getPetWindow();
   if (!pet || pet.isDestroyed() || !pet.isVisible()) {
     return { success: false, reason: 'pet-hidden' };
@@ -117,7 +117,7 @@ function showBubble(payload) {
     if (!win || win.isDestroyed()) return;
     pendingShow = true;
     win.webContents.send('bubble-show', message);
-    // 兜底：渲染进程万一没回报尺寸，也要把气泡显示出来
+    // 兜底：渲染行程萬一沒回報尺寸，也要把氣泡顯示出來
     setTimeout(() => {
       if (pendingShow) {
         pendingShow = false;
@@ -137,7 +137,7 @@ function showBubble(payload) {
   return { success: true };
 }
 
-/** 隐藏气泡 */
+/** 隱藏氣泡 */
 function hideBubble() {
   pendingShow = false;
   const win = getBubbleWindow();
@@ -145,7 +145,7 @@ function hideBubble() {
 }
 
 /**
- * 气泡渲染进程回报内容尺寸 → 调整窗口大小并重新定位
+ * 氣泡渲染行程回報內容尺寸 → 調整視窗大小並重新定位
  * @param {{width:number,height:number}} size
  */
 function applyBubbleSize(size) {

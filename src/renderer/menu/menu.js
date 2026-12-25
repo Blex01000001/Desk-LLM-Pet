@@ -1,7 +1,7 @@
 /**
- * 右键菜单窗口渲染逻辑
- * 只负责渲染菜单项（本体 + 插件）、测量内容尺寸、回报选中项；
- * 窗口大小 / 位置 / 收起全部由主进程（menu-window.js）决定
+ * 右鍵選單視窗渲染邏輯
+ * 只負責渲染選單項（本體 + 外掛）、測量內容尺寸、回報選中項；
+ * 視窗大小 / 位置 / 收起全部由主行程（menu-window.js）決定
  */
 
 // ====== DOM 元素 ======
@@ -11,9 +11,9 @@ const elements = {
 };
 
 /**
- * 测量菜单内容尺寸并回报主进程
- * 关键：先量「内容原始尺寸」——菜单项数量不固定，窗口必须按内容自适应；
- * 临时去掉 CSS 的尺寸上限，避免量到的是上一次窗口尺寸限制后的结果（越缩越小）
+ * 測量選單內容尺寸並回報主行程
+ * 關鍵：先量「內容原始尺寸」——選單項數量不固定，視窗必須按內容自適應；
+ * 臨時去掉 CSS 的尺寸上限，避免量到的是上一次視窗尺寸限制後的結果（越縮越小）
  */
 function reportSize() {
   const menu = elements.menu;
@@ -35,20 +35,20 @@ function reportSize() {
   window.menuAPI.reportSize({ width, height });
 }
 
-/** 拉取插件贡献的菜单项（插件系统不可用 / 没有插件时返回空数组） */
+/** 拉取外掛貢獻的選單項（外掛系統不可用 / 沒有外掛時返回空陣列） */
 async function loadPluginItems() {
   if (typeof window.menuAPI.getPluginMenuItems !== 'function') return [];
   try {
     const items = await window.menuAPI.getPluginMenuItems();
     return Array.isArray(items) ? items : [];
   } catch (e) {
-    console.warn('插件菜单加载失败（不影响本体菜单）:', e && e.message);
+    console.warn('外掛選單載入失敗（不影響本體選單）:', e && e.message);
     return [];
   }
 }
 
 /**
- * 渲染插件菜单项
+ * 渲染外掛選單項
  * @param {Array<{pluginId: string, command: string, label: string, icon?: string}>} items
  */
 function renderPluginItems(items) {
@@ -63,18 +63,18 @@ function renderPluginItems(items) {
 
   host.innerHTML = items.map((item) => {
     const icon = escapeHtml(item.icon || '🧩');
-    const label = escapeHtml(item.label || item.command || '插件功能');
+    const label = escapeHtml(item.label || item.command || '外掛功能');
     return `<div class="menu-item" data-plugin-id="${escapeAttr(item.pluginId)}" data-command="${escapeAttr(item.command)}">` +
       `<span class="menu-icon">${icon}</span><span class="menu-label">${label}</span></div>`;
   }).join('');
   host.classList.remove('hidden');
 }
 
-/** 展开菜单：渲染最新内容 → 量尺寸 → 回报主进程 */
+/** 展開選單：渲染最新內容 → 量尺寸 → 回報主行程 */
 async function showMenu() {
   renderPluginItems(await loadPluginItems());
 
-  // 重新播放入场动画
+  // 重新播放入場動畫
   const menu = elements.menu;
   if (menu) {
     menu.classList.remove('menu-in');
@@ -82,13 +82,13 @@ async function showMenu() {
     menu.classList.add('menu-in');
   }
 
-  // 等这一帧布局完成后再测量
+  // 等這一幀佈局完成後再測量
   requestAnimationFrame(() => reportSize());
 }
 
 // ====== 事件 ======
 
-// 选中某一项：本体动作交给 pet.js 里的 handleMenuAction，插件命令交给插件系统
+// 選中某一項：本體動作交給 pet.js 裡的 handleMenuAction，外掛命令交給外掛系統
 elements.menu.addEventListener('click', (e) => {
   const item = e.target.closest('.menu-item');
   if (!item) return;
@@ -99,22 +99,22 @@ elements.menu.addEventListener('click', (e) => {
   }
 });
 
-// Esc 收起菜单
+// Esc 收起選單
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') window.menuAPI.close();
 });
 
-// 右键菜单窗口里不弹浏览器自带菜单
+// 右鍵選單視窗裡不彈瀏覽器自帶選單
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
-// 主进程通知展开
+// 主行程通知展開
 if (window.menuAPI && typeof window.menuAPI.onShow === 'function') {
   window.menuAPI.onShow(() => { showMenu(); });
 }
 
-// ====== 工具函数 ======
+// ====== 工具函式 ======
 
-/** HTML 转义 */
+/** HTML 轉義 */
 function escapeHtml(text) {
   return String(text == null ? '' : text)
     .replace(/&/g, '&amp;')
@@ -124,7 +124,7 @@ function escapeHtml(text) {
     .replace(/'/g, '&#39;');
 }
 
-/** HTML 属性转义（用于 data-* 属性） */
+/** HTML 屬性轉義（用於 data-* 屬性） */
 function escapeAttr(text) {
   return escapeHtml(text);
 }

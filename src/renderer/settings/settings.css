@@ -1,9 +1,9 @@
 /**
- * 设置窗口样式
- * 现代化配置面板
+ * 設定視窗樣式
+ * 現代化配置面板
  */
 
-/* ====== CSS 变量 ====== */
+/* ====== CSS 變數 ====== */
 :root {
   --bg-primary: #1a1a2e;
   --bg-secondary: #16213e;
@@ -35,13 +35,13 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
   background: var(--bg-primary);
   color: var(--text-primary);
   font-size: 13px;
 }
 
-/* ====== 标题栏 ====== */
+/* ====== 標題欄 ====== */
 #title-bar {
   display: flex;
   align-items: center;
@@ -85,23 +85,23 @@ html, body {
 .title-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
 .title-btn-close:hover { background: var(--danger); color: white; }
 
-/* macOS: 标题栏左侧留出红绿灯空间 */
+/* macOS: 標題欄左側留出紅綠燈空間 */
 body.platform-mac #title-bar {
   padding-left: 80px;
 }
 
-/* macOS: 隐藏自定义窗口按钮 */
+/* macOS: 隱藏自訂視窗按鈕 */
 body.platform-mac #title-btns {
   display: none;
 }
 
-/* ====== 主体容器 ====== */
+/* ====== 主體容器 ====== */
 #settings-container {
   display: flex;
   height: calc(100% - 40px);
 }
 
-/* ====== 标签导航 ====== */
+/* ====== 標籤導航 ====== */
 #tab-nav {
   width: 160px;
   min-width: 160px;
@@ -139,7 +139,7 @@ body.platform-mac #title-btns {
   font-weight: 600;
 }
 
-/* ====== 标签内容 ====== */
+/* ====== 標籤內容 ====== */
 #tab-content {
   flex: 1;
   overflow-y: auto;
@@ -163,7 +163,7 @@ body.platform-mac #title-btns {
   display: block;
 }
 
-/* ====== 设置组 ====== */
+/* ====== 設定組 ====== */
 .setting-group {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
@@ -185,7 +185,7 @@ body.platform-mac #title-btns {
   margin-bottom: 16px;
 }
 
-/* ====== 表单 ====== */
+/* ====== 表單 ====== */
 .form-group {
   margin-bottom: 14px;
 }
@@ -219,7 +219,7 @@ body.platform-mac #title-btns {
   box-shadow: 0 0 0 3px var(--accent-light);
 }
 
-/* 插件设置面板复用的多行文本 / 下拉框 */
+/* 外掛設定面板重複使用的多行文字 / 下拉框 */
 .form-group textarea,
 .form-group select {
   width: 100%;
@@ -241,7 +241,7 @@ body.platform-mac #title-btns {
   box-shadow: 0 0 0 3px var(--accent-light);
 }
 
-/* 当前不生效的自定义语句输入框（余额气泡开着时）稍微淡一点 */
+/* 當前不生效的自訂語句輸入框（餘額氣泡開著時）稍微淡一點 */
 .form-group textarea.inactive {
   opacity: 0.65;
 }
@@ -277,7 +277,7 @@ body.platform-mac #title-btns {
   background: var(--bg-hover);
 }
 
-/* 行内表单 */
+/* 行內表單 */
 .form-row {
   display: flex;
   gap: 16px;
@@ -287,7 +287,7 @@ body.platform-mac #title-btns {
   flex: 1;
 }
 
-/* 范围滑块 */
+/* 範圍滑桿 */
 .range-wrapper {
   display: flex;
   align-items: center;
@@ -322,7 +322,7 @@ body.platform-mac #title-btns {
   text-align: right;
 }
 
-/* 开关 */
+/* 開關 */
 .switch-label {
   display: flex;
   align-items: center;
@@ -373,7 +373,7 @@ body.platform-mac #title-btns {
   transform: translateX(20px);
 }
 
-/* ====== 按钮 ====== */
+/* ====== 按鈕 ====== */
 .form-actions {
   display: flex;
   gap: 8px;
@@ -413,7 +413,7 @@ body.platform-mac #title-btns {
   color: var(--text-primary);
 }
 
-/* ====== 测试结果 ====== */
+/* ====== 測試結果 ====== */
 .test-result {
   margin-top: 12px;
   padding: 10px 14px;
@@ -437,7 +437,7 @@ body.platform-mac #title-btns {
   display: none;
 }
 
-/* ====== 动画列表 ====== */
+/* ====== 動畫列表 ====== */
 .anim-list {
   display: flex;
   flex-direction: column;
@@ -510,7 +510,7 @@ body.platform-mac #title-btns {
   font-size: 13px;
 }
 
-/* ====== 关于页面 ====== */
+/* ====== 關於頁面 ====== */
 .about-content {
   display: flex;
   flex-direction: column;
@@ -603,7 +603,7 @@ body.platform-mac #title-btns {
   border-color: var(--accent);
 }
 
-/* ====== 插件管理 ====== */
+/* ====== 外掛管理 ====== */
 .hidden {
   display: none !important;
 }
@@ -866,7 +866,7 @@ body.platform-mac #title-btns {
   border-color: var(--danger);
 }
 
-/* ====== 插件安装预览 / 卸载确认 ====== */
+/* ====== 外掛安裝預覽 / 解除安裝確認 ====== */
 .modal {
   position: fixed;
   inset: 0;

@@ -1,6 +1,6 @@
 /**
- * IPC 通信处理
- * 处理渲染进程与主进程之间的通信
+ * IPC 通訊處理
+ * 處理渲染行程與主行程之間的通訊
  */
 
 const { ipcMain, dialog, app, BrowserWindow, shell } = require('electron');
@@ -27,7 +27,7 @@ const {
 } = require('./menu-window');
 
 /**
- * 向桌宠窗口发送消息（安全检查）
+ * 向桌寵視窗傳送訊息（安全檢查）
  */
 function sendToPet(channel, data) {
   const win = getPetWindow();
@@ -37,10 +37,10 @@ function sendToPet(channel, data) {
 }
 
 /**
- * 注册所有 IPC 处理器
+ * 註冊所有 IPC 處理器
  */
 function registerIpcHandlers() {
-  // ====== API 配置（仅用于余额查询） ======
+  // ====== API 配置（僅用於餘額查詢） ======
 
   ipcMain.handle('get-llm-config', () => getLLMConfig());
 
@@ -51,13 +51,13 @@ function registerIpcHandlers() {
         if (typeof config[key] === 'string') next[key] = config[key].trim();
       }
       setLLMConfig(next);
-      // 通知桌宠：API 配置变化后刷新一次余额
+      // 通知桌寵：API 配置變化後重新整理一次餘額
       sendToPet('balance-config-changed', getBalanceConfig());
     }
     return { success: true };
   });
 
-  // ====== API 余额 ======
+  // ====== API 餘額 ======
 
   ipcMain.handle('get-api-balance', async () => {
     try {
@@ -76,10 +76,10 @@ function registerIpcHandlers() {
       if (config.enabled !== undefined) next.enabled = !!config.enabled;
       if (config.intervalMinutes !== undefined) {
         const minutes = Number(config.intervalMinutes);
-        // 0 表示只在双击时展示；其余限制在 1 ~ 1440 分钟之间
+        // 0 表示只在雙擊時展示；其餘限制在 1 ~ 1440 分鐘之間
         next.intervalMinutes = Number.isFinite(minutes) ? Math.min(1440, Math.max(0, minutes)) : 30;
       }
-      // 自定义语句：关闭余额气泡后，双击桌宠随机展示其中一句
+      // 自訂語句：關閉餘額氣泡後，雙擊桌寵隨機展示其中一句
       if (config.customPhrases !== undefined) {
         next.customPhrases = normalizeCustomPhrases(config.customPhrases);
       }
@@ -89,21 +89,21 @@ function registerIpcHandlers() {
     return { success: true };
   });
 
-  // ====== 动画配置 ======
+  // ====== 動畫配置 ======
 
   ipcMain.handle('get-animation-config', () => getAnimationConfig());
 
-  // 更新动画配置时，通知桌宠窗口实时重载动画
+  // 更新動畫配置時，通知桌寵視窗即時重新載入動畫
   ipcMain.handle('set-animation-config', (event, config) => {
     setAnimationConfig(config);
-    // 通知桌宠窗口重载动画
+    // 通知桌寵視窗重新載入動畫
     sendToPet('reload-animations', getAnimationConfig());
     return { success: true };
   });
 
   ipcMain.handle('get-available-animations', () => scanAnimationFiles());
 
-  // ====== 宠物设置 ======
+  // ====== 寵物設定 ======
 
   ipcMain.handle('get-pet-config', () => getPetConfig());
 
@@ -111,18 +111,18 @@ function registerIpcHandlers() {
     if (config && typeof config === 'object') {
       setPetConfig(config);
       const pet = getPetConfig();
-      // 宠物大小 / 窗口裁剪都会改变窗口尺寸
+      // 寵物大小 / 視窗裁剪都會改變視窗尺寸
       if (config.scale !== undefined || config.crop !== undefined) {
         setPetSize(pet.scale, pet.crop);
       }
       if (config.opacity !== undefined) setPetOpacity(Number(config.opacity));
-      // 通知桌宠配置变更（含裁剪参数）
+      // 通知桌寵配置變更（含裁剪參數）
       sendToPet('config-changed', pet);
     }
     return { success: true };
   });
 
-  // ====== 气泡（独立悬浮窗口） ======
+  // ====== 氣泡（獨立懸浮視窗） ======
 
   ipcMain.handle('get-bubble-config', () => getBubbleConfig());
 
@@ -142,16 +142,16 @@ function registerIpcHandlers() {
         next.offsetY = Number.isFinite(y) ? Math.min(600, Math.max(-600, Math.round(y))) : 0;
       }
       setBubbleConfig(next);
-      // 位置变化时立刻把气泡挪过去（如果正在显示）
+      // 位置變化時立刻把氣泡挪過去（如果正在顯示）
       notifyGeometryChange();
     }
     return { success: true };
   });
 
-  // 桌宠渲染进程请求显示气泡
+  // 桌寵渲染行程請求顯示氣泡
   ipcMain.handle('pet-show-bubble', (event, payload) => showBubble(payload || {}));
 
-  // 预览气泡（设置页使用）
+  // 預覽氣泡（設定頁使用）
   ipcMain.handle('preview-bubble', () => showBubble({
     kind: 'balance',
     data: {
@@ -161,21 +161,21 @@ function registerIpcHandlers() {
     duration: 4000
   }));
 
-  // 气泡渲染进程回报内容尺寸
+  // 氣泡渲染行程回報內容尺寸
   ipcMain.on('bubble-size', (event, size) => applyBubbleSize(size));
-  // 气泡展示结束
+  // 氣泡展示結束
   ipcMain.on('bubble-hide', () => hideBubble());
 
-  // 预览双击自定义语句（设置页使用，未保存也能看效果）
+  // 預覽雙擊自訂語句（設定頁使用，未儲存也能看效果）
   ipcMain.handle('preview-phrase', (event, payload) => {
     const raw = payload && typeof payload.text === 'string' ? payload.text : '';
     const text = raw.trim().slice(0, MAX_PHRASE_LENGTH);
-    if (!text) return { success: false, error: '语句为空' };
+    if (!text) return { success: false, error: '語句為空' };
     return showBubble({ kind: 'text', text, duration: 3200 });
   });
 
-  // ====== 桌宠右键菜单（独立菜单窗口） ======
-  // 桌宠渲染进程把鼠标位置（窗口内坐标）报上来，这里换算成屏幕坐标后展开菜单
+  // ====== 桌寵右鍵選單（獨立選單視窗） ======
+  // 桌寵渲染行程把滑鼠位置（視窗內座標）報上來，這裡換算成螢幕座標後展開選單
   ipcMain.handle('open-pet-menu', (event, payload) => {
     const pet = getPetWindow();
     if (!pet || pet.isDestroyed() || !pet.isVisible()) return { success: false, reason: 'pet-hidden' };
@@ -185,21 +185,21 @@ function registerIpcHandlers() {
     return openMenuWindow({ anchor: { x: petX + offsetX, y: petY + offsetY } });
   });
 
-  // 菜单渲染进程回报内容尺寸 → 自适应窗口大小并贴到鼠标位置
+  // 選單渲染行程回報內容尺寸 → 自適應視窗大小並貼到滑鼠位置
   ipcMain.on('menu-size', (event, size) => applyMenuSize(size));
-  // 选中某一项 → 收起菜单并转交桌宠执行（本体动作 / 插件命令）
+  // 選中某一項 → 收起選單並轉交桌寵執行（本體動作 / 外掛命令）
   ipcMain.on('menu-select', (event, payload) => sendMenuSelection(payload));
-  // 请求收起菜单
+  // 請求收起選單
   ipcMain.on('menu-close', () => hideMenuWindow());
 
   ipcMain.handle('get-all-config', () => getAllConfig());
 
-  // ====== 窗口操作 ======
+  // ====== 視窗操作 ======
 
   ipcMain.handle('open-settings-window', () => { createSettingsWindow(); return { success: true }; });
   ipcMain.handle('hide-pet', () => { togglePetWindow(); return { success: true }; });
 
-  // 移动桌宠窗口
+  // 移動桌寵視窗
   ipcMain.on('move-pet-window', (event, payload) => {
     const petWin = getPetWindow();
     if (!petWin) return;
@@ -210,20 +210,20 @@ function registerIpcHandlers() {
     }
     if (isNaN(deltaX) || isNaN(deltaY)) return;
     const [x, y] = petWin.getPosition();
-    // 固定使用配置尺寸，避免 Windows 非整数 DPI 缩放下 setPosition 的取整误差累积。
+    // 固定使用配置尺寸，避免 Windows 非整數 DPI 縮放下 setPosition 的取整誤差累積。
     const size = calcWindowSize(getPetConfig());
     petWin.setBounds({ x: x + deltaX, y: y + deltaY, width: size, height: size });
   });
 
   ipcMain.handle('quit-app', () => { app.quit(); return { success: true }; });
 
-  // 窗口控制
+  // 視窗控制
   ipcMain.handle('close-settings-window', (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (win) win.close();
   });
 
-  // 打开外部链接
+  // 開啟外部連結
   ipcMain.handle('open-external', (event, url) => {
     if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
       shell.openExternal(url);
@@ -233,17 +233,17 @@ function registerIpcHandlers() {
 
   ipcMain.handle('select-animation-file', async () => {
     return await dialog.showOpenDialog({
-      title: '选择动画文件',
+      title: '選擇動畫檔案',
       filters: [
-        { name: 'WebM 视频', extensions: ['webm'] },
-        { name: '所有文件', extensions: ['*'] }
+        { name: 'WebM 影片', extensions: ['webm'] },
+        { name: '所有檔案', extensions: ['*'] }
       ],
       properties: ['openFile', 'multiSelections']
     });
   });
 
   ipcMain.handle('get-app-path', () => ({
-    // 版本号取自 package.json，避免发布时忘记同步界面上的版本
+    // 版本號取自 package.json，避免發布時忘記同步介面上的版本
     version: app.getVersion(),
     userData: app.getPath('userData'),
     appData: app.getPath('appData'),
@@ -253,7 +253,7 @@ function registerIpcHandlers() {
 }
 
 /**
- * 扫描动画文件目录
+ * 掃描動畫檔案目錄
  */
 function scanAnimationFiles() {
   const projectRoot = path.join(__dirname, '..', '..');
@@ -268,6 +268,7 @@ function scanAnimationFiles() {
     if (dirs.idle && fs.existsSync(dirs.idle)) {
       const files = fs.readdirSync(dirs.idle).filter(f => f.endsWith('.webm'));
       for (const f of files) {
+        // 關鍵詞比對的是素材檔名（簡體），不要改成繁體
         const isClickReaction = /点击回应|被吓|被鼠标|拖拽|炸毛|害羞|生气|开心跃动|傲娇/i.test(f);
         const category = isClickReaction ? 'click' : 'idle';
         const relativePath = path.relative(projectRoot, path.join(dirs.idle, f));
@@ -285,7 +286,7 @@ function scanAnimationFiles() {
 
   result.idle = deduplicateByName(result.idle);
   result.click = deduplicateByName(result.click);
-  console.log(`📁 扫描动画: ${result.idle.length} 个闲置, ${result.click.length} 个点击反应`);
+  console.log(`📁 掃描動畫: ${result.idle.length} 個閒置, ${result.click.length} 個點擊反應`);
   return result;
 }
 

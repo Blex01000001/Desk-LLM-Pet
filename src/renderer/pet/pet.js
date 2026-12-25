@@ -1,25 +1,25 @@
 /**
- * 桌宠渲染进程逻辑
- * 拖拽移动、点击反应、双击气泡（余额 / 自定义语句），以及插件贡献的右键菜单（独立菜单窗口）
+ * 桌寵渲染行程邏輯
+ * 拖曳移動、點擊反應、雙擊氣泡（餘額 / 自訂語句），以及外掛貢獻的右鍵選單（獨立選單視窗）
  */
 
-// ====== 状态管理 ======
+// ====== 狀態管理 ======
 const state = {
   currentIdleFile: null,
   currentClickFile: null,
   isPlayingClick: false,
-  isPlayingDrag: false,       // 是否正在播放拖拽动画
+  isPlayingDrag: false,       // 是否正在播放拖曳動畫
 
   idlePool: [],
   clickPool: [],
-  dragAnimPath: null,          // 拖拽动画路径
+  dragAnimPath: null,          // 拖曳動畫路徑
 
   isDragging: false,
   dragStartX: 0,
   dragStartY: 0,
   hasMoved: false,
-  dragAnimTriggered: false,    // 是否已触发拖拽动画
-  lastClickAt: 0,              // 上一次单击时间，用于判定双击
+  dragAnimTriggered: false,    // 是否已觸發拖曳動畫
+  lastClickAt: 0,              // 上一次單擊時間，用於判定雙擊
 
   autoIdleTimer: null,
   balanceTimer: null,
@@ -28,13 +28,13 @@ const state = {
   balance: {
     enabled: true,
     intervalMinutes: 30,
-    customPhrases: [],         // 关闭余额气泡后，双击随机展示的自定义语句
-    fetching: false,           // 是否正在请求余额
-    lastText: '',              // 最近一次成功的余额文案
-    lastData: null,            // 最近一次成功的余额数据（用于冷却期内重绘卡片）
-    lastError: '',             // 最近一次失败文案
+    customPhrases: [],         // 關閉餘額氣泡後，雙擊隨機展示的自訂語句
+    fetching: false,           // 是否正在請求餘額
+    lastText: '',              // 最近一次成功的餘額文案
+    lastData: null,            // 最近一次成功的餘額資料（用於冷卻期內重繪卡片）
+    lastError: '',             // 最近一次失敗文案
     lastOk: false,             // 最近一次是否成功
-    lastFetchAt: 0             // 最近一次请求时间（用于避免连续点击刷接口）
+    lastFetchAt: 0             // 最近一次請求時間（用於避免連續點擊刷介面）
   },
 
   config: {
@@ -49,15 +49,15 @@ const state = {
   appPath: { assets: '', projectRoot: '' }
 };
 
-/** 余额气泡自动展示的初始延迟（毫秒） */
+/** 餘額氣泡自動展示的初始延遲（毫秒） */
 const BALANCE_FIRST_DELAY = 3000;
-/** 手动点击触发余额查询的最小间隔（毫秒），避免连点刷接口 */
+/** 手動點擊觸發餘額查詢的最小間隔（毫秒），避免連點刷介面 */
 const BALANCE_MANUAL_COOLDOWN = 5000;
-/** 双击判定阈值（毫秒）：拿不到系统点击次数时，两次单击间隔小于它算一次双击 */
+/** 雙擊判定閾值（毫秒）：拿不到系統點擊次數時，兩次單擊間隔小於它算一次雙擊 */
 const DOUBLE_CLICK_MS = 400;
 
-/** 没有自定义语句时使用的内置问候语 */
-const DEFAULT_PHRASES = ['戳我干嘛~', '嘿嘿 😊', '🐾 嗷呜~嗷呜~', '我在呢！', '❤️❤️❤️❤️❤️', '💭', '偷偷告诉你，双击我会说话哦', '🤗🤗🤗', '喵~喵~喵~', '别叫我蓝色大肥鱼！！！', '好困 zZZ', '吃白饭🍚🍚🍚'];
+/** 沒有自訂語句時使用的內建問候語 */
+const DEFAULT_PHRASES = ['戳我幹嘛~', '嘿嘿 😊', '🐾 嗷嗚~嗷嗚~', '我在呢！', '❤️❤️❤️❤️❤️', '💭', '偷偷告訴你，雙擊我會說話哦', '🤗🤗🤗', '喵~喵~喵~', '別叫我藍色大肥魚！！！', '好睏 zZZ', '吃白飯🍚🍚🍚'];
 
 // ====== DOM 元素 ======
 const elements = {
@@ -77,15 +77,15 @@ async function init() {
   startIdleAnimation();
   startBalanceTimer();
 
-  // 启动后稍作延迟展示一次余额，让用户确认配置是否生效
+  // 啟動後稍作延遲展示一次餘額，讓使用者確認配置是否生效
   if (state.balance.enabled) {
     setTimeout(() => showBalance({ silent: true }), BALANCE_FIRST_DELAY);
   }
 
-  console.log('🐾 DeskLLMPet 就绪',
-    `闲置:${state.idlePool.length} 点击:${state.clickPool.length} 拖拽:${state.dragAnimPath ? '✓' : '✗'}`,
-    `窗口裁剪:${Math.round((Number(state.config.crop) || 0.55) * 100)}%`,
-    `自定义语句:${state.balance.customPhrases.length}`);
+  console.log('🐾 DeskLLMPet 就緒',
+    `閒置:${state.idlePool.length} 點擊:${state.clickPool.length} 拖曳:${state.dragAnimPath ? '✓' : '✗'}`,
+    `視窗裁剪:${Math.round((Number(state.config.crop) || 0.55) * 100)}%`,
+    `自訂語句:${state.balance.customPhrases.length}`);
 }
 
 async function loadConfig() {
@@ -101,13 +101,13 @@ async function loadConfig() {
     state._savedIdlePool = animConfig.idlePool || [];
     state._savedClickPool = animConfig.clickPool || [];
     applyBalanceConfig(balanceConfig);
-  } catch (e) { console.error('加载配置失败:', e); }
+  } catch (e) { console.error('載入配置失敗:', e); }
 }
 
 /**
- * 应用「窗口裁剪」设置
- * 动画本身保持原大小（视频尺寸 = 窗口 / 裁剪比例），窗口变小后只显示中间一块，
- * 周围不重要的背景被裁掉；偏移用来选择显示动画的哪个区域
+ * 應用「視窗裁剪」設定
+ * 動畫本身保持原大小（影片尺寸 = 視窗 / 裁剪比例），視窗變小後只顯示中間一塊，
+ * 周圍不重要的背景被裁掉；偏移用來選擇顯示動畫的哪個區域
  */
 function applyCrop() {
   const crop = clampNumber(state.config.crop, 0.25, 1, 0.55);
@@ -120,7 +120,7 @@ function applyCrop() {
   container.style.setProperty('--pet-offset-y', `${offsetY}%`);
 }
 
-/** 数值裁剪，非法值回退默认值 */
+/** 數值裁剪，非法值回退預設值 */
 function clampNumber(value, min, max, fallback) {
   const num = Number(value);
   if (!Number.isFinite(num)) return fallback;
@@ -140,31 +140,31 @@ async function loadAnimations() {
     if (state.idlePool.length === 0) state.idlePool = allIdle;
     if (state.clickPool.length === 0) state.clickPool = allClick;
 
-    // 重新查找拖拽动画
+    // 重新尋找拖曳動畫
     findDragAnimation();
 
     delete state._savedIdlePool;
     delete state._savedClickPool;
-  } catch (e) { console.error('加载动画列表失败:', e); }
+  } catch (e) { console.error('載入動畫列表失敗:', e); }
 }
 
 /**
- * 查找拖拽专用动画（被鼠标拖拽悬空反馈.webm）
+ * 尋找拖曳專用動畫（被鼠标拖拽悬空反馈.webm）
  */
 function findDragAnimation() {
-  // 在所有动画中查找拖拽动画
+  // 在所有動畫中尋找拖曳動畫（素材檔名是簡體，不要改成繁體）
   const allAnims = [...state.idlePool, ...state.clickPool];
   const dragAnim = allAnims.find(a => /被鼠标拖拽|拖拽悬空/i.test(a.name));
   if (dragAnim) {
     state.dragAnimPath = dragAnim.path;
   } else {
-    // 如果扫描结果中没有，尝试直接构造路径
+    // 如果掃描結果中沒有，嘗試直接構造路徑
     state.dragAnimPath = 'assets/thumb/被鼠标拖拽悬空反馈.webm';
   }
 }
 
 /**
- * 应用余额气泡配置并重启定时器
+ * 應用餘額氣泡配置並重啟定時器
  */
 function applyBalanceConfig(config) {
   if (!config) return;
@@ -179,7 +179,7 @@ function applyBalanceConfig(config) {
   startBalanceTimer();
 }
 
-/** 自定义语句：只保留非空字符串（主进程写盘前已清洗过一次，这里再兜一层） */
+/** 自訂語句：只保留非空字串（主行程寫盤前已清洗過一次，這裡再兜一層） */
 function normalizePhrases(input) {
   if (!Array.isArray(input)) return [];
   return input
@@ -189,7 +189,7 @@ function normalizePhrases(input) {
 
 function setupIpcListeners() {
   window.petAPI.onReloadAnimations(async (animConfig) => {
-    console.log('🔄 动画配置变更，实时重载');
+    console.log('🔄 動畫配置變更，即時重新載入');
     state._savedIdlePool = animConfig.idlePool || [];
     state._savedClickPool = animConfig.clickPool || [];
     await loadAnimations();
@@ -205,19 +205,19 @@ function setupIpcListeners() {
     applyCrop();
   });
 
-  // 余额配置变更（设置页面保存后立即生效）
+  // 餘額配置變更（設定頁面儲存後立即生效）
   window.petAPI.onBalanceConfigChanged((config) => {
     applyBalanceConfig(config);
-    // 配置刚被修改，顺手刷新一次让用户看到效果（未启用时忽略）
+    // 配置剛被修改，順手重新整理一次讓使用者看到效果（未啟用時忽略）
     if (state.balance.enabled) showBalance();
   });
 
-  // 托盘菜单：立即查看余额
+  // 系統匣選單：立即檢視餘額
   window.petAPI.onShowBalance(() => {
     showBalance({ force: true });
   });
 
-  // 右键菜单选中了某一项（菜单在独立窗口里，选中后由主进程回传）
+  // 右鍵選單選中了某一項（選單在獨立視窗裡，選中後由主行程回傳）
   if (typeof window.petAPI.onMenuAction === 'function') {
     window.petAPI.onMenuAction((payload) => {
       if (!payload) return;
@@ -243,7 +243,7 @@ function setupEventListeners() {
   document.addEventListener('keydown', onKeyDown);
 }
 
-// ====== 拖拽处理 ======
+// ====== 拖曳處理 ======
 
 function onMouseDown(e) {
   if (e.button !== 0) return;
@@ -261,10 +261,10 @@ function onMouseMove(e) {
   const deltaY = e.screenY - state.dragStartY;
 
   if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) {
-    // 进入拖拽模式
+    // 進入拖曳模式
     if (!state.hasMoved) {
       state.hasMoved = true;
-      // 触发拖拽动画
+      // 觸發拖曳動畫
       triggerDragAnimation();
     }
     window.petAPI.moveWindow({ deltaX: Math.round(deltaX), deltaY: Math.round(deltaY) });
@@ -278,33 +278,33 @@ function onMouseUp(e) {
   state.isDragging = false;
 
   if (state.hasMoved) {
-    // 拖拽结束
+    // 拖曳結束
     state.isPlayingDrag = false;
-    // 恢复闲置动画
+    // 恢復閒置動畫
     if (!state.isPlayingClick) playRandomIdle();
   } else {
-    // 没有移动 → 单击 / 双击
+    // 沒有移動 → 單擊 / 雙擊
     handlePetClick(e);
   }
 }
 
-// ====== 拖拽动画 ======
+// ====== 拖曳動畫 ======
 
 function triggerDragAnimation() {
   if (state.isPlayingDrag) return;
   state.isPlayingDrag = true;
   state.dragAnimTriggered = true;
 
-  // 如果正在播放点击动画，优先拖拽动画
+  // 如果正在播放點擊動畫，優先拖曳動畫
   state.isPlayingClick = false;
 
   const animPath = state.dragAnimPath;
   if (animPath) {
     const video = elements.video;
-    // 移除之前所有的 ended 监听器
+    // 移除之前所有的 ended 監聽器
     video.onended = null;
     playVideoOnce(animPath, () => {
-      // 拖拽动画结束后循环播放
+      // 拖曳動畫結束後循環播放
       if (state.isPlayingDrag) {
         playVideoOnce(animPath, () => {
           if (state.isPlayingDrag) playVideo(animPath, true);
@@ -314,21 +314,21 @@ function triggerDragAnimation() {
   }
 }
 
-// ====== 交互处理 ======
+// ====== 互動處理 ======
 
 /**
- * 单击 / 双击分发
- * 单击：只播放点击反应动画（不再弹气泡）
- * 双击：弹气泡 —— 启用余额时展示余额，否则随机展示一句自定义语句
+ * 單擊 / 雙擊分發
+ * 單擊：只播放點擊反應動畫（不再彈氣泡）
+ * 雙擊：彈氣泡 —— 啟用餘額時展示餘額，否則隨機展示一句自訂語句
  *
- * 双击优先用浏览器给的点击次数（跟系统双击速度设置一致），
- * 拿不到时退回到时间间隔判断
+ * 雙擊優先用瀏覽器給的點擊次數（跟系統雙擊速度設定一致），
+ * 拿不到時退回到時間間隔判斷
  * @param {MouseEvent} [e] mouseup 事件
  */
 function handlePetClick(e) {
   const now = Date.now();
   const isDoubleClick = Number(e && e.detail) === 2 || (now - state.lastClickAt <= DOUBLE_CLICK_MS);
-  // 双击后清零，避免连点三下被判定成两次双击
+  // 雙擊後清零，避免連點三下被判定成兩次雙擊
   state.lastClickAt = isDoubleClick ? 0 : now;
 
   if (isDoubleClick) {
@@ -338,7 +338,7 @@ function handlePetClick(e) {
   }
 }
 
-/** 单击反应：播放点击动画（没有点击动画时抖一下） */
+/** 單擊反應：播放點擊動畫（沒有點擊動畫時抖一下） */
 function playClickReaction() {
   if (state.isPlayingClick || state.isPlayingDrag) return;
   if (state.clickPool.length > 0) {
@@ -348,7 +348,7 @@ function playClickReaction() {
   }
 }
 
-/** 双击触发的气泡：余额气泡（启用时）或自定义语句气泡 */
+/** 雙擊觸發的氣泡：餘額氣泡（啟用時）或自訂語句氣泡 */
 function triggerBubble() {
   if (state.balance.enabled) {
     showBalance();
@@ -368,19 +368,19 @@ function shakePet() {
 
 function onContextMenu(e) {
   e.preventDefault();
-  // 菜单放在独立的透明窗口里：宠物窗口太小，菜单放在窗口内会被裁掉
+  // 選單放在獨立的透明視窗裡：寵物視窗太小，選單放在視窗內會被裁掉
   if (typeof window.petAPI.openPetMenu !== 'function') return;
   window.petAPI.openPetMenu({ x: e.clientX, y: e.clientY }).catch((err) => {
-    console.warn('右键菜单打开失败:', err && err.message);
+    console.warn('右鍵選單開啟失敗:', err && err.message);
   });
 }
 
 function handleMenuAction(action) {
   switch (action) {
     case 'balance': showBalance({ force: true }); break;
-    case 'settings': window.petAPI.openSettings(); showBubble('⚙️ 打开设置', 1500); break;
+    case 'settings': window.petAPI.openSettings(); showBubble('⚙️ 開啟設定', 1500); break;
     case 'hide': window.petAPI.hidePet(); break;
-    case 'quit': showBubble('👋 再见！', 1000); setTimeout(() => window.petAPI.quitApp(), 800); break;
+    case 'quit': showBubble('👋 再見！', 1000); setTimeout(() => window.petAPI.quitApp(), 800); break;
   }
 }
 
@@ -390,11 +390,11 @@ function onKeyDown(e) {
   }
 }
 
-// ====== API 余额气泡 ======
+// ====== API 餘額氣泡 ======
 
 /**
- * 启动/重启余额定时展示
- * intervalMinutes = 0 表示不自动展示，仅点击触发
+ * 啟動/重啟餘額定時展示
+ * intervalMinutes = 0 表示不自動展示，僅點擊觸發
  */
 function startBalanceTimer() {
   if (state.balanceTimer) {
@@ -406,24 +406,24 @@ function startBalanceTimer() {
 
   const intervalMs = state.balance.intervalMinutes * 60 * 1000;
   state.balanceTimer = setInterval(() => {
-    // 正在拖拽宠物时不打扰
+    // 正在拖曳寵物時不打擾
     if (state.isDragging) return;
     showBalance({ silent: true });
   }, intervalMs);
 }
 
 /**
- * 展示 API 余额气泡
+ * 展示 API 餘額氣泡
  * @param {Object} [options]
- * @param {boolean} [options.force] 忽略冷却时间（右键菜单/托盘触发）
- * @param {boolean} [options.silent] 定时触发时，失败不打扰用户
- * @returns {Promise<boolean>} 是否成功取到余额
+ * @param {boolean} [options.force] 忽略冷卻時間（右鍵選單/系統匣觸發）
+ * @param {boolean} [options.silent] 定時觸發時，失敗不打擾使用者
+ * @returns {Promise<boolean>} 是否成功取到餘額
  */
 async function showBalance(options = {}) {
   const { force = false, silent = false } = options;
   if (state.balance.fetching) return false;
 
-  // 冷却期内复用最近一次结果（成功或失败），避免连续点击频繁请求接口
+  // 冷卻期內重複使用最近一次結果（成功或失敗），避免連續點擊頻繁請求介面
   if (!force && state.balance.lastFetchAt &&
       Date.now() - state.balance.lastFetchAt < BALANCE_MANUAL_COOLDOWN) {
     if (state.balance.lastOk && state.balance.lastData) {
@@ -438,7 +438,7 @@ async function showBalance(options = {}) {
   }
 
   state.balance.fetching = true;
-  if (!state.balance.lastText) showBubble('💰 查询余额中...', 8000);
+  if (!state.balance.lastText) showBubble('💰 查詢餘額中...', 8000);
 
   let result = null;
   try {
@@ -454,22 +454,22 @@ async function showBalance(options = {}) {
   if (result && result.success) {
     state.balance.lastOk = true;
     state.balance.lastError = '';
-    state.balance.lastText = result.text || '💰 暂无余额信息';
+    state.balance.lastText = result.text || '💰 暫無餘額資訊';
     state.balance.lastData = result.data || null;
     if (result.data) {
       showBalanceCard(result.data);
     } else {
       showBubble(state.balance.lastText, 5000);
     }
-    console.log('💰 余额气泡已更新:', state.balance.lastText.replace(/\n/g, ' '));
+    console.log('💰 餘額氣泡已更新:', state.balance.lastText.replace(/\n/g, ' '));
     return true;
   }
 
-  const errorText = `⚠️ 余额查询失败：${(result && result.error) || '未知错误'}`;
+  const errorText = `⚠️ 餘額查詢失敗：${(result && result.error) || '未知錯誤'}`;
   state.balance.lastOk = false;
   state.balance.lastError = errorText;
   if (silent) {
-    // 定时展示失败时只在控制台提示，避免频繁打扰
+    // 定時展示失敗時只在控制台提示，避免頻繁打擾
     console.warn(errorText);
   } else {
     showBubble(errorText, 4000);
@@ -477,35 +477,35 @@ async function showBalance(options = {}) {
   return false;
 }
 
-// ====== 插件贡献的右键菜单 ======
+// ====== 外掛貢獻的右鍵選單 ======
 
-/** 触发插件命令（例如打开插件窗口） */
+/** 觸發外掛命令（例如開啟外掛視窗） */
 async function runPluginCommand(pluginId, command) {
   if (typeof window.petAPI.runPluginCommand !== 'function') return;
   try {
     const result = await window.petAPI.runPluginCommand(pluginId, command, { source: 'pet-menu' });
     if (result && result.success === false) {
-      showBubble(`⚠️ 插件执行失败：${result.error || '未知错误'}`, 3000);
+      showBubble(`⚠️ 外掛執行失敗：${result.error || '未知錯誤'}`, 3000);
     }
   } catch (e) {
-    showBubble(`⚠️ 插件执行失败：${e.message}`, 3000);
+    showBubble(`⚠️ 外掛執行失敗：${e.message}`, 3000);
   }
 }
 
-// ====== 拖拽安全兜底 ======
-// 文件拖入功能已移除；这里只阻止窗口被浏览器默认行为导航到被拖入的文件，
-// 不做任何文件操作，保证桌宠窗口始终停留在 pet.html。
+// ====== 拖曳安全兜底 ======
+// 檔案拖入功能已移除；這裡只阻止視窗被瀏覽器預設行為導航到被拖入的檔案，
+// 不做任何檔案操作，保證桌寵視窗始終停留在 pet.html。
 function setupDropSafetyGuard() {
   const block = (e) => { e.preventDefault(); };
   window.addEventListener('dragover', block, true);
   window.addEventListener('drop', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    showBubble('🐾 我暂时不接收文件哦', 2000);
+    showBubble('🐾 我暫時不接收檔案哦', 2000);
   }, true);
 }
 
-// ====== 动画控制 ======
+// ====== 動畫控制 ======
 
 function startIdleAnimation() {
   playRandomIdle();
@@ -552,7 +552,7 @@ function playClickAnimation() {
 }
 
 /**
- * 播放视频（循环或单次）
+ * 播放影片（循環或單次）
  */
 function playVideo(filePath, loop = true) {
   const video = elements.video;
@@ -569,13 +569,13 @@ function playVideo(filePath, loop = true) {
   video.play().then(() => {
     setTimeout(() => video.classList.remove('switching'), 200);
   }).catch((e) => {
-    console.warn('视频播放失败:', filePath, e.message);
+    console.warn('影片播放失敗:', filePath, e.message);
     video.classList.remove('switching');
   });
 }
 
 /**
- * 播放视频（单次，带回调）- 用于拖拽动画
+ * 播放影片（單次，帶回呼）- 用於拖曳動畫
  */
 function playVideoOnce(filePath, onEnded) {
   const video = elements.video;
@@ -595,14 +595,14 @@ function playVideoOnce(filePath, onEnded) {
   video.addEventListener('ended', handler);
 
   video.play().catch((e) => {
-    console.warn('拖拽动画播放失败:', e.message);
+    console.warn('拖曳動畫播放失敗:', e.message);
     video.removeEventListener('ended', handler);
     if (onEnded) onEnded();
   });
 }
 
 /**
- * 获取 file:// URL（正确处理中文文件名）
+ * 取得 file:// URL（正確處理中文檔名）
  */
 function getAssetPath(relativePath) {
   const projectRoot = state.appPath.projectRoot || '';
@@ -617,13 +617,13 @@ function getAssetPath(relativePath) {
 function onVideoError(e) {
   const video = elements.video;
   const src = video.src || '';
-  console.warn('视频加载错误:', decodeURIComponent(src.substring(src.lastIndexOf('/') + 1)));
+  console.warn('影片載入錯誤:', decodeURIComponent(src.substring(src.lastIndexOf('/') + 1)));
   if (!src || src === 'file:///' || src === 'file://') {
     createPlaceholderAnimation();
   }
 }
 
-// ====== Canvas 占位动画 ======
+// ====== Canvas 佔位動畫 ======
 
 function createPlaceholderAnimation() {
   const video = elements.video;
@@ -667,47 +667,47 @@ function createPlaceholderAnimation() {
   animate();
 }
 
-// ====== 气泡（交给独立的气泡窗口显示） ======
+// ====== 氣泡（交給獨立的氣泡視窗顯示） ======
 
 /**
- * 显示普通文字气泡
- * @param {string} text 支持 \n 换行的多行文案
- * @param {number} [duration] 展示时长（毫秒）
+ * 顯示普通文字氣泡
+ * @param {string} text 支援 \n 換行的多行文案
+ * @param {number} [duration] 展示時長（毫秒）
  */
 function showBubble(text, duration = 2000) {
   try {
     window.petAPI.showBubble({ kind: 'text', text: String(text), duration });
   } catch (e) {
-    console.warn('气泡显示失败:', e.message);
+    console.warn('氣泡顯示失敗:', e.message);
   }
 }
 
 /**
- * 显示余额卡片（由气泡窗口渲染，比文字气泡更大更醒目）
- * @param {Object} data - 主进程返回的余额数据
- * @param {number} [duration] 展示时长（毫秒），默认 6 秒
+ * 顯示餘額卡片（由氣泡視窗渲染，比文字氣泡更大更醒目）
+ * @param {Object} data - 主行程返回的餘額資料
+ * @param {number} [duration] 展示時長（毫秒），預設 6 秒
  */
 function showBalanceCard(data, duration = 6000) {
   try {
     window.petAPI.showBubble({ kind: 'balance', data, duration });
   } catch (e) {
-    console.warn('余额气泡显示失败:', e.message);
+    console.warn('餘額氣泡顯示失敗:', e.message);
     showBubble(formatBalancePlain(data), duration);
   }
 }
 
-/** 卡片不可用时的纯文本兜底 */
+/** 卡片不可用時的純文字兜底 */
 function formatBalancePlain(data) {
   const balances = (data && Array.isArray(data.balances)) ? data.balances : [];
   const symbolOf = (currency) => (currency === 'CNY' ? '¥' : (currency === 'USD' ? '$' : `${currency || ''} `));
-  if (balances.length === 0) return '💰 暂无余额信息';
-  const head = (!data || data.isAvailable !== false) ? '💰 API 余额' : '⚠️ 余额不足';
+  if (balances.length === 0) return '💰 暫無餘額資訊';
+  const head = (!data || data.isAvailable !== false) ? '💰 API 餘額' : '⚠️ 餘額不足';
   return head + '\n' + balances.map((b) => `${symbolOf(b.currency)}${b.totalBalance}`).join('\n');
 }
 
 /**
- * 随机展示一句自定义语句（没配置时用内置问候语）
- * 只在关闭余额气泡后由双击触发
+ * 隨機展示一句自訂語句（沒配置時用內建問候語）
+ * 只在關閉餘額氣泡後由雙擊觸發
  */
 function showRandomBubble() {
   const custom = state.balance.customPhrases;
@@ -715,6 +715,6 @@ function showRandomBubble() {
   showBubble(phrases[Math.floor(Math.random() * phrases.length)], 2500);
 }
 
-// ====== 启动 ======
+// ====== 啟動 ======
 document.addEventListener('DOMContentLoaded', init);
 window.petState = state;

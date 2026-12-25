@@ -1,9 +1,9 @@
 /**
- * 桌宠窗口管理
- * 透明、无边框、置顶、所有桌面显示
+ * 桌寵視窗管理
+ * 透明、無邊框、置頂、所有桌面顯示
  *
- * 窗口尺寸 = 300 * 宠物大小(scale) * 窗口裁剪(crop)
- * 动画本身按 300 * scale 渲染，窗口只裁剪掉周围背景，所以裁剪越小窗口越小、宠物大小不变
+ * 視窗尺寸 = 300 * 寵物大小(scale) * 視窗裁剪(crop)
+ * 動畫本身按 300 * scale 渲染，視窗只裁剪掉周圍背景，所以裁剪越小視窗越小、寵物大小不變
  */
 
 const { BrowserWindow, screen } = require('electron');
@@ -12,7 +12,7 @@ const { getWindowPosition, saveWindowPosition, getPetConfig } = require('../shar
 
 let petWindow = null;
 
-/** 宠物几何变化（移动 / 缩放 / 显示隐藏）时的回调，用于同步气泡位置 */
+/** 寵物幾何變化（移動 / 縮放 / 顯示隱藏）時的回呼，用於同步氣泡位置 */
 let geometryListener = null;
 
 function setPetGeometryListener(fn) { geometryListener = fn; }
@@ -22,7 +22,7 @@ function notifyGeometryChange() {
   }
 }
 
-/** 根据配置计算窗口边长 */
+/** 根據配置計算視窗邊長 */
 function calcWindowSize(petConfig) {
   const scale = Number(petConfig.scale) || 1;
   const crop = Number(petConfig.crop);
@@ -52,7 +52,7 @@ async function createPetWindow(isDev = false) {
     skipTaskbar: true,
     resizable: false,
     hasShadow: false,
-    // 窗口在后台（未激活）时也接受第一次鼠标/拖拽操作
+    // 視窗在背景（未啟用）時也接受第一次滑鼠/拖曳操作
     acceptFirstMouse: true,
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload', 'pet-preload.js'),
@@ -63,32 +63,32 @@ async function createPetWindow(isDev = false) {
 
   await petWindow.loadFile(path.join(__dirname, '..', 'renderer', 'pet', 'pet.html'));
 
-  // macOS: screen-saver 级别置顶，覆盖全屏应用；Windows: floating 级别
+  // macOS: screen-saver 級別置頂，覆蓋全螢幕應用；Windows: floating 級別
   petWindow.setAlwaysOnTop(true, isMac ? 'screen-saver' : 'floating');
-  // 所有桌面可见（放在创建之后调用，避免构造参数在 macOS 上的已知怪异行为）
+  // 所有桌面可見（放在建立之後呼叫，避免構造參數在 macOS 上的已知怪異行為）
   petWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
-  // 启动时应用保存的透明度
+  // 啟動時應用儲存的透明度
   const savedOpacity = Number(petConfig.opacity);
   if (!isNaN(savedOpacity) && savedOpacity > 0) {
     petWindow.setOpacity(savedOpacity);
   }
 
-  // 开发模式不再自动打开调试器（那个窗口会去 Google 的 devtools 前端地址加载页面）
+  // 開發模式不再自動開啟開發者工具（那個視窗會去 Google 的 devtools 前端地址載入頁面）
   if (isDev) {
-    console.log('🛠  开发模式：如需调试按 ⌥⌘I，或使用 npm run dev:tools');
+    console.log('🛠  開發模式：如需除錯按 ⌥⌘I，或使用 npm run dev:tools');
   }
   if (process.argv.includes('--devtools')) {
     petWindow.webContents.openDevTools({ mode: 'detach' });
   }
 
-  // 安全网：任何情况下都不允许桌宠窗口跳转（例如把文件拖进来时浏览器默认的导航行为）
+  // 安全網：任何情況下都不允許桌寵視窗跳轉（例如把檔案拖進來時瀏覽器預設的導航行為）
   const petPagePath = path.join(__dirname, '..', 'renderer', 'pet', 'pet.html');
   const petPageUrl = require('url').pathToFileURL(petPagePath).href;
   petWindow.webContents.on('will-navigate', (event, url) => {
     if (url !== petPageUrl) {
       event.preventDefault();
-      console.warn('⚠️ 已阻止桌宠窗口跳转到:', url);
+      console.warn('⚠️ 已阻止桌寵視窗跳轉到:', url);
     }
   });
 
@@ -116,7 +116,7 @@ function togglePetWindow() {
 }
 
 /**
- * 应用宠物大小 / 窗口裁剪：改变窗口边长
+ * 應用寵物大小 / 視窗裁剪：改變視窗邊長
  */
 function setPetSize(scale, crop) {
   if (!petWindow) return;

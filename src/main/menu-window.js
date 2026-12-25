@@ -1,38 +1,38 @@
 /**
- * 桌宠右键菜单窗口
+ * 桌寵右鍵選單視窗
  *
- * 为什么单独开一个窗口：
- *   宠物窗口会按「窗口裁剪」收紧到只剩动画主体（默认只有 165×165 像素），
- *   菜单放在宠物窗口里就会被窗口裁掉——插件越加越多，靠下的「退出」就看不见了。
- *   所以菜单用独立的透明置顶窗口：窗口尺寸由菜单内容决定，
- *   再按屏幕可用区域收敛；菜单项多到屏幕都放不下时，在菜单内部滚动，
- *   无论加多少个插件和功能都不会被遮挡。
+ * 為什麼單獨開一個視窗：
+ *   寵物視窗會按「視窗裁剪」收緊到只剩動畫主體（預設只有 165×165 像素），
+ *   選單放在寵物視窗裡就會被視窗裁掉——外掛越加越多，靠下的「退出」就看不見了。
+ *   所以選單用獨立的透明置頂視窗：視窗尺寸由選單內容決定，
+ *   再按螢幕可用區域收斂；選單項多到螢幕都放不下時，在選單內部捲動，
+ *   無論加多少個外掛和功能都不會被遮擋。
  */
 
 const { BrowserWindow, screen } = require('electron');
 const path = require('path');
 const { getPetWindow } = require('./pet-window');
 
-/** 菜单窗口宽度上限（含 body 为阴影预留的内边距，与 menu.css 的 max-width 对应） */
+/** 選單視窗寬度上限（含 body 為陰影預留的內邊距，與 menu.css 的 max-width 對應） */
 const MAX_WIDTH = 320;
-/** 距离屏幕边缘的最小留白 */
+/** 距離螢幕邊緣的最小留白 */
 const SCREEN_MARGIN = 4;
-/** 鼠标位置与菜单之间的间距 */
+/** 滑鼠位置與選單之間的間距 */
 const ANCHOR_GAP = 2;
-/** 内容尺寸还没回报时的兜底尺寸 */
+/** 內容尺寸還沒回報時的兜底尺寸 */
 const FALLBACK_SIZE = { width: 180, height: 260 };
 
 let menuWindow = null;
-/** 菜单内容尺寸（由菜单渲染进程测量后回传） */
+/** 選單內容尺寸（由選單渲染行程測量後回傳） */
 let contentSize = { ...FALLBACK_SIZE };
-/** 本次打开的锚点（屏幕坐标）；为 null 表示这次打开不再需要显示 */
+/** 本次開啟的錨點（螢幕座標）；為 null 表示這次開啟不再需要顯示 */
 let pendingAnchor = null;
-/** 打开序号：收起菜单 / 重新打开都会自增，用来作废还没走完的异步流程 */
+/** 開啟序號：收起選單 / 重新開啟都會自增，用來作廢還沒走完的非同步流程 */
 let openToken = 0;
 
 const isMac = process.platform === 'darwin';
 
-/** 创建（或复用）菜单窗口 */
+/** 建立（或重複使用）選單視窗 */
 function createMenuWindow() {
   if (menuWindow && !menuWindow.isDestroyed()) return menuWindow;
 
@@ -49,9 +49,9 @@ function createMenuWindow() {
     fullscreenable: false,
     skipTaskbar: true,
     hasShadow: false,
-    // 菜单需要拿到焦点：这样点到别处时会自动收起（与系统右键菜单一致）
+    // 選單需要拿到焦點：這樣點到別處時會自動收起（與系統右鍵選單一致）
     focusable: true,
-    // 应用还没激活时，第一次点击也要能选中菜单项
+    // 應用還沒啟用時，第一次點擊也要能選中選單項
     acceptFirstMouse: true,
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload', 'menu-preload.js'),
@@ -65,28 +65,28 @@ function createMenuWindow() {
 
   menuWindow.loadFile(path.join(__dirname, '..', 'renderer', 'menu', 'menu.html'));
 
-  // 失去焦点说明用户点到别处了 → 收起菜单
+  // 失去焦點說明使用者點到別處了 → 收起選單
   menuWindow.on('blur', () => hideMenuWindow());
   menuWindow.on('closed', () => { menuWindow = null; });
-  // 页面加载失败时不显示空菜单
+  // 頁面載入失敗時不顯示空選單
   menuWindow.webContents.on('did-fail-load', () => { pendingAnchor = null; });
 
   return menuWindow;
 }
 
-/** 获取可用（未销毁）的菜单窗口 */
+/** 取得可用（未銷毀）的選單視窗 */
 function getMenuWindow() {
   return menuWindow && !menuWindow.isDestroyed() ? menuWindow : null;
 }
 
 /**
- * 计算菜单窗口的位置与尺寸：贴着鼠标展开，并整体收敛在屏幕可用区域内
- * 纯函数（不依赖 Electron），方便自检直接覆盖各种边界情况
+ * 計算選單視窗的位置與尺寸：貼著滑鼠展開，並整體收斂在螢幕可用區域內
+ * 純函式（不依賴 Electron），方便自檢直接覆蓋各種邊界情況
  *
  * @param {Object} params
- * @param {{x:number,y:number}} params.anchor 鼠标位置（屏幕坐标）
- * @param {{width:number,height:number}} params.size 菜单内容尺寸
- * @param {{x:number,y:number,width:number,height:number}} params.workArea 屏幕可用区域
+ * @param {{x:number,y:number}} params.anchor 滑鼠位置（螢幕座標）
+ * @param {{width:number,height:number}} params.size 選單內容尺寸
+ * @param {{x:number,y:number,width:number,height:number}} params.workArea 螢幕可用區域
  * @returns {{x:number,y:number,width:number,height:number}}
  */
 function computeMenuBounds({ anchor, size, workArea }) {
@@ -98,13 +98,13 @@ function computeMenuBounds({ anchor, size, workArea }) {
   const anchorX = Math.round(Number(anchor && anchor.x) || 0);
   const anchorY = Math.round(Number(anchor && anchor.y) || 0);
 
-  // 默认在鼠标右下方展开；右边 / 下边放不下就翻到鼠标的左侧 / 上方
+  // 預設在滑鼠右下方展開；右邊 / 下邊放不下就翻到滑鼠的左側 / 上方
   let x = anchorX + ANCHOR_GAP;
   let y = anchorY + ANCHOR_GAP;
   if (x + width > workArea.x + workArea.width - SCREEN_MARGIN) x = anchorX - width - ANCHOR_GAP;
   if (y + height > workArea.y + workArea.height - SCREEN_MARGIN) y = anchorY - height - ANCHOR_GAP;
 
-  // 最后再收敛一次：无论鼠标在哪，菜单都完整落在屏幕内
+  // 最後再收斂一次：無論滑鼠在哪，選單都完整落在螢幕內
   x = Math.min(Math.max(x, workArea.x + SCREEN_MARGIN), workArea.x + workArea.width - width - SCREEN_MARGIN);
   y = Math.min(Math.max(y, workArea.y + SCREEN_MARGIN), workArea.y + workArea.height - height - SCREEN_MARGIN);
 
@@ -112,8 +112,8 @@ function computeMenuBounds({ anchor, size, workArea }) {
 }
 
 /**
- * 打开右键菜单（贴在锚点处）
- * @param {{anchor?: {x:number, y:number}}} [payload] 锚点为屏幕坐标，由 ipc-handlers 把鼠标位置换算好
+ * 開啟右鍵選單（貼在錨點處）
+ * @param {{anchor?: {x:number, y:number}}} [payload] 錨點為螢幕座標，由 ipc-handlers 把滑鼠位置換算好
  * @returns {{success: boolean, error?: string}}
  */
 function openMenuWindow(payload = {}) {
@@ -121,16 +121,16 @@ function openMenuWindow(payload = {}) {
   const anchorX = Number(anchor.x);
   const anchorY = Number(anchor.y);
   if (!Number.isFinite(anchorX) || !Number.isFinite(anchorY)) {
-    return { success: false, error: '缺少菜单锚点' };
+    return { success: false, error: '缺少選單錨點' };
   }
 
   const win = createMenuWindow();
-  if (!win) return { success: false, error: '菜单窗口不可用' };
+  if (!win) return { success: false, error: '選單視窗不可用' };
 
   pendingAnchor = { x: Math.round(anchorX), y: Math.round(anchorY) };
   const token = ++openToken;
 
-  // 渲染进程加载完成后再让它渲染菜单项并测量尺寸
+  // 渲染行程載入完成後再讓它渲染選單項並測量尺寸
   const dispatch = () => {
     if (token !== openToken || !pendingAnchor) return;
     const target = getMenuWindow();
@@ -140,7 +140,7 @@ function openMenuWindow(payload = {}) {
   if (win.webContents.isLoading()) win.webContents.once('did-finish-load', dispatch);
   else dispatch();
 
-  // 兜底：渲染进程万一没回报尺寸，也要按上次的尺寸把菜单显示出来
+  // 兜底：渲染行程萬一沒回報尺寸，也要按上次的尺寸把選單顯示出來
   setTimeout(() => {
     if (token !== openToken || !pendingAnchor) return;
     applyMenuSize(contentSize);
@@ -150,7 +150,7 @@ function openMenuWindow(payload = {}) {
 }
 
 /**
- * 菜单渲染进程回报内容尺寸 → 调整窗口大小、贴到锚点并显示
+ * 選單渲染行程回報內容尺寸 → 調整視窗大小、貼到錨點並顯示
  * @param {{width:number,height:number}} size
  */
 function applyMenuSize(size) {
@@ -173,7 +173,7 @@ function applyMenuSize(size) {
   }
 }
 
-/** 收起菜单（点击别处 / 选中菜单项 / 宠物隐藏时调用，可重复调用） */
+/** 收起選單（點擊別處 / 選中選單項 / 寵物隱藏時呼叫，可重複呼叫） */
 function hideMenuWindow() {
   pendingAnchor = null;
   openToken += 1;
@@ -182,8 +182,8 @@ function hideMenuWindow() {
 }
 
 /**
- * 菜单渲染进程选中了某一项 → 收起菜单并转交桌宠执行
- * （动作语义只在 pet.js 里实现一份，避免两处逻辑不一致）
+ * 選單渲染行程選中了某一項 → 收起選單並轉交桌寵執行
+ * （動作語義只在 pet.js 裡實現一份，避免兩處邏輯不一致）
  * @param {{action?: string, pluginId?: string, command?: string}} payload
  */
 function sendMenuSelection(payload) {

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * 从 CHANGELOG.md 提取某个版本的发布正文（供 GitHub Release / 本地预览使用）
+ * 從 CHANGELOG.md 提取某個版本的發布正文（供 GitHub Release / 本地預覽使用）
  *
  * 用法：
  *   node scripts/release-notes.js v1.1.1
  *   node scripts/release-notes.js 1.1.1
  *
- * 找不到版本段落时以非 0 退出，避免发布一个空正文的 Release。
+ * 找不到版本段落時以非 0 退出，避免發布一個空正文的 Release。
  */
 
 const fs = require('fs');
@@ -23,10 +23,10 @@ function escapeRegExp(text) {
 }
 
 /**
- * 提取 CHANGELOG 中 `## [<version>]` 到下一个 `## ` 之间的内容。
+ * 提取 CHANGELOG 中 `## [<version>]` 到下一個 `## ` 之間的內容。
  * @param {string} changelog
  * @param {string} version
- * @returns {string} 段落（包含标题）；找不到返回空字符串
+ * @returns {string} 段落（包含標題）；找不到返回空字串
  */
 function extractSection(changelog, version) {
   const target = normalizeVersion(version);

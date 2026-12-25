@@ -1,65 +1,65 @@
-# 贡献指南
+# 貢獻指南
 
-欢迎 Issue 和 PR。这个项目是一个 Electron 桌面宠物，维护者只有一个人，所以下面几条能显著减少来回沟通。
+歡迎 Issue 和 PR。這個專案是一個 Electron 桌面寵物，維護者只有一個人，所以下面幾條能顯著減少來回溝通。
 
-## 开发环境
+## 開發環境
 
 - Node.js 22.12+（CI 使用 22）
-- `npm install`：安装依赖并生成占位素材目录
-- `npm start`：启动应用
-- `npm run dev`：开发模式
-- `npm run dev:tools`：开发模式并打开 DevTools
+- `npm install`：安裝依賴並生成佔位素材目錄
+- `npm start`：啟動應用
+- `npm run dev`：開發模式
+- `npm run dev:tools`：開發模式並開啟 DevTools
 
-## 提交前必须跑通
+## 提交前必須跑通
 
 ```bash
 npm run check
 ```
 
-`npm run check` 会依次运行菜单锚点回归、插件安装器测试、文档链接检查和 `scripts/self-check.js`（静态结构检查），CI 也会执行同一条命令。提 PR 前请确认全绿；本机有 GUI 时再跑一次 `npm run check:renderer`。
+`npm run check` 會依次執行選單錨點回歸、外掛安裝器測試、文件連結檢查和 `scripts/self-check.js`（靜態結構檢查），CI 也會執行同一條命令。提 PR 前請確認全綠；本機有 GUI 時再跑一次 `npm run check:renderer`。
 
-### 修 Bug 请带一个会失败的测试
+### 修 Bug 請帶一個會失敗的測試
 
-如果修的是逻辑问题，请新增 `scripts/check-<名字>.js` 并接进 `npm run check`。要求：
+如果修的是邏輯問題，請新增 `scripts/check-<名字>.js` 並接進 `npm run check`。要求：
 
-1. 用假 Electron / `vm` 加载真实源码，不启动 GUI；
-2. **在未修复的代码上会失败**，在修复后通过（提交说明里写一句反向验证结果即可）；
-3. 不依赖网络和本机配置。
+1. 用假 Electron / `vm` 載入真實原始碼，不啟動 GUI；
+2. **在未修復的程式碼上會失敗**，在修復後通過（提交說明裡寫一句反向驗證結果即可）；
+3. 不依賴網路和本機配置。
 
-窗口、DPI、托盘这类必须在真机验证的问题，测试之外还要在 PR 里写清楚：系统版本、显示缩放、复现步骤，最好附录屏。
+視窗、DPI、系統匣這類必須在真機驗證的問題，測試之外還要在 PR 裡寫清楚：系統版本、顯示縮放、重現步驟，最好附上螢幕錄影。
 
-## PR 规范
+## PR 規範
 
-- 一个 PR 只做一件事，不要夹带无关重构、格式化或版本号改动。
-- 说明「改了什么 / 为什么 / 怎么验证」，并关联 Issue（`Fixes #123`）。
-- 新增依赖、修改 `postinstall` 或打包配置必须在 PR 里单独说明。
-- 代码或测试由 AI 辅助生成时，请在 PR 里注明工具和人工验证方式。
-- 界面改动请附截图或 GIF。
+- 一個 PR 只做一件事，不要夾帶無關重構、格式化或版本號改動。
+- 說明「改了什麼 / 為什麼 / 怎麼驗證」，並關聯 Issue（`Fixes #123`）。
+- 新增依賴、修改 `postinstall` 或打包配置必須在 PR 裡單獨說明。
+- 程式碼或測試由 AI 輔助生成時，請在 PR 裡註明工具和人工驗證方式。
+- 介面改動請附截圖或 GIF。
 
-## 代码结构
+## 程式碼結構
 
-| 目录 | 说明 |
+| 目錄 | 說明 |
 |---|---|
-| `src/main/` | 主进程：窗口、托盘、IPC、菜单 |
-| `src/preload/` | 各窗口的预加载脚本（仅暴露必要 API） |
-| `src/renderer/` | 各窗口页面（原生 HTML/CSS/JS） |
-| `src/shared/` | 主进程共享模块：存储、DeepSeek API |
-| `src/plugins/` | 插件宿主、清单校验、插件安装器与内置插件 |
-| `docs/` | 使用、插件、开发与发布文档 |
-| `scripts/` | 自检、回归、安装器测试、文档检查、打包脚本 |
+| `src/main/` | 主行程：視窗、系統匣、IPC、選單 |
+| `src/preload/` | 各視窗的預載入腳本（僅暴露必要 API） |
+| `src/renderer/` | 各視窗頁面（原生 HTML/CSS/JS） |
+| `src/shared/` | 主行程共享模組：儲存、DeepSeek API |
+| `src/plugins/` | 外掛宿主、清單校驗、外掛安裝器與內建外掛 |
+| `docs/` | 使用、外掛、開發與發布文件 |
+| `scripts/` | 自檢、回歸、安裝器測試、文件檢查、打包腳本 |
 
-约定：渲染进程不开 `nodeIntegration`，一律走 preload + IPC；窗口位置/尺寸统一用 `setBounds`，不要复用系统取整后的实际尺寸。
+約定：渲染行程不開 `nodeIntegration`，一律走 preload + IPC；視窗位置/尺寸統一用 `setBounds`，不要重複使用系統取整後的實際尺寸。
 
-## 发布流程（维护者）
+## 發布流程（維護者）
 
-1. 更新版本号并插入 CHANGELOG 段落：`npm run release:prepare -- <版本>`。
-2. 补全 `CHANGELOG.md` 对应版本的内容（新增/修复/变更/下载）。
-3. 跑通 `npm run check`（有 GUI 时再跑 `npm run check:renderer`）。
-4. 提交并推送 `main`，然后打 tag：`git tag v<版本> && git push origin v<版本>`。
-5. tag 会触发 `release` workflow：自动构建 macOS / Windows 安装包，并用 `scripts/release-notes.js` 从 `CHANGELOG.md` 提取发布正文。
+1. 更新版本號並插入 CHANGELOG 段落：`npm run release:prepare -- <版本>`。
+2. 補全 `CHANGELOG.md` 對應版本的內容（新增/修復/變更/下載）。
+3. 跑通 `npm run check`（有 GUI 時再跑 `npm run check:renderer`）。
+4. 提交並推送 `main`，然後打 tag：`git tag v<版本> && git push origin v<版本>`。
+5. tag 會觸發 `release` workflow：自動構建 macOS / Windows 安裝包，並用 `scripts/release-notes.js` 從 `CHANGELOG.md` 提取發布正文。
 
-版本号只以 `package.json` 为准，发布历史只维护 `CHANGELOG.md`；README 和设置页不再写死版本号。详见 [本地开发与发布](docs/dev/development.md)。
+版本號只以 `package.json` 為準，發布歷史只維護 `CHANGELOG.md`；README 和設定頁不再寫死版本號。詳見 [本地開發與發布](docs/dev/development.md)。
 
-## 安全问题
+## 安全問題
 
-涉及 API Key、任意代码执行、越权 IPC 的问题请不要公开提 Issue，先发邮件到 `iskage@126.com`。
+涉及 API Key、任意程式碼執行、越權 IPC 的問題請不要公開提 Issue，先寄電子郵件到 `iskage@126.com`。

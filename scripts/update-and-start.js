@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * 更新并启动桌宠（由根目录的 update-and-start.bat 调用）
+ * 更新並啟動桌寵（由根目錄的 update-and-start.bat 呼叫）
  * ============================================================================
- *   1. 从 GitHub 获取最新代码；所在分支已合并或已删除时切换到 main
- *   2. 关闭从本目录启动的旧桌宠（否则会被单实例锁拦截，也会锁住 node_modules）
- *   3. package-lock.json 有变动时重新安装依赖
- *   4. 启动桌宠，本窗口随即可以关闭
+ *   1. 從 GitHub 取得最新程式碼；所在分支已合併或已刪除時切換到 main
+ *   2. 關閉從本目錄啟動的舊桌寵（否則會被單一實例鎖攔截，也會鎖住 node_modules）
+ *   3. package-lock.json 有變動時重新安裝依賴
+ *   4. 啟動桌寵，本視窗隨即可以關閉
  *
- * 更新失败（例如没有网络）时仍会启动现有版本，但以非 0 退出，让 .bat 停住显示原因。
+ * 更新失敗（例如沒有網路）時仍會啟動現有版本，但以非 0 退出，讓 .bat 停住顯示原因。
  */
 
 const fs = require('fs');
@@ -22,21 +22,21 @@ const LOCK_STAMP = path.join(ROOT, 'node_modules', '.desk-pet-lock-hash');
 const LOG_FILE = path.join(ROOT, 'desk-pet.log');
 const STARTUP_CHECK_MS = 4000;
 
-/** 执行 git 并返回输出；失败时返回 null */
+/** 執行 git 並返回輸出；失敗時返回 null */
 function gitRead(...args) {
   const result = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' });
   return result.status === 0 ? result.stdout.trim() : null;
 }
 
-/** 执行 git，输出直接显示在窗口里；失败时抛出 message */
+/** 執行 git，輸出直接顯示在視窗裡；失敗時拋出 message */
 function gitRun(message, ...args) {
   const result = spawnSync('git', args, { cwd: ROOT, stdio: 'inherit' });
   if (result.status !== 0) throw new Error(message);
 }
 
 /**
- * 当前分支的内容是否已经全部在 origin/main 里。
- * 把两者试着合并，结果与 origin/main 相同就是已合并；squash 合并也能识别。
+ * 當前分支的內容是否已經全部在 origin/main 裡。
+ * 把兩者試著合併，結果與 origin/main 相同就是已合併；squash 合併也能識別。
  */
 function isMergedIntoMain() {
   const merged = gitRead('merge-tree', '--write-tree', `origin/${MAIN}`, 'HEAD');
@@ -73,7 +73,7 @@ function updateCode() {
   }
 }
 
-/** 只关闭从本目录启动的桌宠，不影响其他 Electron 程序 */
+/** 只關閉從本目錄啟動的桌寵，不影響其他 Electron 程式 */
 function stopRunningPet() {
   if (process.platform !== 'win32') return;
   const script = [
@@ -101,7 +101,7 @@ function installDependencies() {
   if (installedHash !== lockHash) {
     console.log('正在安裝套件，請稍候……');
     try {
-      // 锁文件里的下载地址是镜像站，这里统一改用 npm 官方源，并且不执行安装脚本
+      // 鎖檔案裡的下載地址是鏡像站，這裡統一改用 npm 官方源，並且不執行安裝腳本
       execSync(
         'npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/ --replace-registry-host=always',
         { cwd: ROOT, stdio: 'inherit' }
@@ -112,7 +112,7 @@ function installDependencies() {
     fs.writeFileSync(LOCK_STAMP, lockHash);
   }
 
-  // 安装脚本被跳过，所以在这里下载 Electron 本体；已经下载过时会立即结束
+  // 安裝腳本被跳過，所以在這裡下載 Electron 本體；已經下載過時會立即結束
   const result = spawnSync(process.execPath, [path.join(ELECTRON_DIR, 'install.js')], {
     cwd: ROOT,
     stdio: 'inherit'
@@ -128,7 +128,7 @@ function startPet() {
       detached: true,
       stdio: ['ignore', log, log]
     });
-    // 桌宠会一直运行，所以撑过这段时间就算启动成功
+    // 桌寵會一直執行，所以撐過這段時間就算啟動成功
     const timer = setTimeout(() => {
       pet.unref();
       resolve();

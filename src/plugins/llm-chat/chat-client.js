@@ -1,29 +1,29 @@
 /**
- * LLM 对话客户端（OpenAI 兼容 /chat/completions）
- * 仅依赖 Node 内置模块，不依赖 Electron，可单独测试
+ * LLM 對話客戶端（OpenAI 相容 /chat/completions）
+ * 僅依賴 Node 內建模組，不依賴 Electron，可單獨測試
  *
- * 支持：
- *   - 流式（SSE）与非流式两种模式
+ * 支援：
+ *   - 串流（SSE）與非串流兩種模式
  *   - 中途取消（cancel）
- *   - 自定义 endpoint / model / temperature / max_tokens
+ *   - 自訂 endpoint / model / temperature / max_tokens
  */
 
 const https = require('https');
 const http = require('http');
 
-/** 默认对话接口地址（DeepSeek 与 OpenAI 兼容） */
+/** 預設對話介面地址（DeepSeek 與 OpenAI 相容） */
 const DEFAULT_CHAT_ENDPOINT = 'https://api.deepseek.com/v1/chat/completions';
-/** 请求超时（毫秒） */
+/** 請求超時（毫秒） */
 const REQUEST_TIMEOUT = 120000;
 
-/** 构造「已取消」错误 */
+/** 構造「已取消」錯誤 */
 function canceledError() {
   const err = new Error('已取消生成');
   err.canceled = true;
   return err;
 }
 
-/** 补全协议前缀 */
+/** 補全協議前綴 */
 function normalizeBaseUrl(url) {
   const trimmed = String(url || '').trim();
   if (!trimmed) return '';
@@ -32,11 +32,11 @@ function normalizeBaseUrl(url) {
 }
 
 /**
- * 把用户填写的地址规范成 chat/completions 端点
+ * 把使用者填寫的地址規範成 chat/completions 端點
  *   ''                                   -> https://api.deepseek.com/v1/chat/completions
  *   https://api.deepseek.com             -> https://api.deepseek.com/v1/chat/completions
  *   https://api.deepseek.com/v1          -> https://api.deepseek.com/v1/chat/completions
- *   https://api.openai.com/v1/chat/completions -> 原样使用
+ *   https://api.openai.com/v1/chat/completions -> 原樣使用
  *   http://localhost:11434/v1            -> http://localhost:11434/v1/chat/completions
  * @param {string} endpoint
  * @returns {string}
@@ -48,7 +48,7 @@ function resolveChatEndpoint(endpoint) {
   const parsed = new URL(raw);
   let pathname = parsed.pathname.replace(/\/+$/, '');
   if (/\/chat\/completions$/i.test(pathname)) {
-    // 已经是完整端点
+    // 已經是完整端點
   } else if (!pathname) {
     pathname = '/v1/chat/completions';
   } else {
@@ -64,7 +64,7 @@ function clampNumber(value, min, max, fallback) {
 }
 
 /**
- * 解析一行 SSE 数据
+ * 解析一行 SSE 資料
  * @returns {null | { done: boolean, content: string }}
  */
 function parseSseLine(line) {
@@ -83,7 +83,7 @@ function parseSseLine(line) {
   }
 }
 
-/** SSE 增量解析器（按行切分，跨 chunk 保留残行） */
+/** SSE 增量解析器（按行切分，跨 chunk 保留殘行） */
 function createSseParser(onDelta) {
   let buffer = '';
   return {
@@ -107,7 +107,7 @@ function createSseParser(onDelta) {
 }
 
 /**
- * 发起一次对话请求
+ * 發起一次對話請求
  * @param {Object} config { apiKey, apiEndpoint, model, maxTokens, temperature }
  * @param {Array<{role: string, content: string}>} messages
  * @param {Object} [options] { stream?: boolean, onChunk?: (text: string) => void }
@@ -130,7 +130,7 @@ function requestChat(config, messages, options = {}) {
   const promise = new Promise((resolve, reject) => {
     const apiKey = String((config && config.apiKey) || '').trim();
     if (!apiKey) {
-      reject(new Error('尚未配置 API Key，请在「设置 → AI 对话」中填写'));
+      reject(new Error('尚未配置 API Key，請在「設定 → AI 對話」中填寫'));
       return;
     }
 
@@ -138,7 +138,7 @@ function requestChat(config, messages, options = {}) {
     try {
       target = new URL(resolveChatEndpoint(config && config.apiEndpoint));
     } catch (e) {
-      reject(new Error(`API 地址格式无效: ${(config && config.apiEndpoint) || ''}`));
+      reject(new Error(`API 地址格式無效: ${(config && config.apiEndpoint) || ''}`));
       return;
     }
 
@@ -164,8 +164,8 @@ function requestChat(config, messages, options = {}) {
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
-        // DeepSeek 的边缘节点会重置「没有 User-Agent」的 POST 请求（read ECONNRESET），
-        // 这里显式带上客户端标识，避免被误判为异常流量。
+        // DeepSeek 的邊緣節點會重置「沒有 User-Agent」的 POST 請求（read ECONNRESET），
+        // 這裡顯式帶上客戶端標識，避免被誤判為異常流量。
         'User-Agent': 'DeskLLMPet',
         Accept: stream ? 'text/event-stream' : 'application/json',
         'Content-Length': Buffer.byteLength(body)
@@ -178,18 +178,18 @@ function requestChat(config, messages, options = {}) {
         res.on('data', (chunk) => { raw += chunk; });
         res.on('end', () => {
           if (canceled) { finish(reject, canceledError()); return; }
-          let message = `请求失败 (HTTP ${res.statusCode})`;
+          let message = `請求失敗 (HTTP ${res.statusCode})`;
           try {
             const parsed = JSON.parse(raw);
             message = (parsed.error && parsed.error.message) || parsed.message || message;
-          } catch (e) { /* 保留默认文案 */ }
-          if (res.statusCode === 401) message = 'API Key 无效或已过期 (401)';
-          if (res.statusCode === 402) message = '账户余额不足 (402)';
-          if (res.statusCode === 404) message = '接口不存在 (404)，请检查 API 地址';
-          if (res.statusCode === 429) message = '请求过于频繁或额度不足 (429)';
+          } catch (e) { /* 保留預設文案 */ }
+          if (res.statusCode === 401) message = 'API Key 無效或已過期 (401)';
+          if (res.statusCode === 402) message = '帳戶餘額不足 (402)';
+          if (res.statusCode === 404) message = '介面不存在 (404)，請檢查 API 地址';
+          if (res.statusCode === 429) message = '請求過於頻繁或額度不足 (429)';
           finish(reject, new Error(message));
         });
-        res.on('error', (e) => finish(reject, new Error(`响应错误: ${e.message}`)));
+        res.on('error', (e) => finish(reject, new Error(`回應錯誤: ${e.message}`)));
         return;
       }
 
@@ -198,7 +198,7 @@ function requestChat(config, messages, options = {}) {
         const parser = createSseParser((text) => {
           full += text;
           if (onChunk) {
-            try { onChunk(text); } catch (e) { /* 忽略渲染回调异常 */ }
+            try { onChunk(text); } catch (e) { /* 忽略渲染回呼異常 */ }
           }
         });
         res.setEncoding('utf8');
@@ -210,7 +210,7 @@ function requestChat(config, messages, options = {}) {
         });
         res.on('error', (e) => {
           if (canceled) { finish(reject, canceledError()); return; }
-          finish(reject, new Error(`流式响应中断: ${e.message}`));
+          finish(reject, new Error(`串流回應中斷: ${e.message}`));
         });
         return;
       }
@@ -226,20 +226,20 @@ function requestChat(config, messages, options = {}) {
           const content = (choice && choice.message && choice.message.content) || '';
           finish(resolve, String(content));
         } catch (e) {
-          finish(reject, new Error('解析响应失败'));
+          finish(reject, new Error('解析回應失敗'));
         }
       });
-      res.on('error', (e) => finish(reject, new Error(`响应错误: ${e.message}`)));
+      res.on('error', (e) => finish(reject, new Error(`回應錯誤: ${e.message}`)));
     });
 
     req.on('error', (e) => {
       if (canceled) { finish(reject, canceledError()); return; }
-      finish(reject, new Error(`网络请求失败: ${e.message}`));
+      finish(reject, new Error(`網路請求失敗: ${e.message}`));
     });
 
     req.on('timeout', () => {
       try { req.destroy(); } catch (e) { /* 忽略 */ }
-      finish(reject, new Error('请求超时（120 秒）'));
+      finish(reject, new Error('請求超時（120 秒）'));
     });
 
     req.write(body);
@@ -256,13 +256,13 @@ function requestChat(config, messages, options = {}) {
 }
 
 /**
- * 测试连接：发一条极短的对话，返回模型回复
+ * 測試連線：發一條極短的對話，返回模型回覆
  * @param {Object} config
  * @returns {Promise<string>}
  */
 function testConnection(config) {
   return requestChat(config, [
-    { role: 'user', content: '你好，请只回复四个字：连接成功' }
+    { role: 'user', content: '你好，請只回復四個字：連線成功' }
   ], { stream: false }).promise;
 }
 

@@ -1,66 +1,66 @@
-# 自定义图标与动画
+# 自訂圖示與動畫
 
-## 1. 更换应用图标
+## 1. 更換應用圖示
 
-图标分两套：
+圖示分兩套：
 
-| 目录 | 用途 | 文件 |
+| 目錄 | 用途 | 檔案 |
 |---|---|---|
 | `build/` | electron-builder 打包用 | `icon-source.png`、`icon.icns`、`icon.ico` |
-| `assets/` | 运行时 Dock / 托盘 | `icon.png`、`tray-icon.png` |
+| `assets/` | 執行時 Dock / 系統匣 | `icon.png`、`tray-icon.png` |
 
-### 步骤
+### 步驟
 
-1. 准备一张 **1024×1024** 的 PNG（建议透明背景），放到 `build/icon-source.png`。
+1. 準備一張 **1024×1024** 的 PNG（建議透明背景），放到 `build/icon-source.png`。
 2. 生成 `build/icon.png` 和 `build/tray-icon.png`：
 
    ```bash
    node scripts/generate-icons.js
    ```
 
-3. 把 `build/icon.png` 复制为 `assets/icon.png`，把 `build/tray-icon.png` 复制为 `assets/tray-icon.png`（运行时读取的是 `assets/`）。
-4. 用在线工具或设计软件生成：
+3. 把 `build/icon.png` 複製為 `assets/icon.png`，把 `build/tray-icon.png` 複製為 `assets/tray-icon.png`（執行時讀取的是 `assets/`）。
+4. 用線上工具或設計軟體生成：
    - PNG → ICNS：<https://cloudconvert.com/png-to-icns> → `build/icon.icns`
    - PNG → ICO：<https://cloudconvert.com/png-to-ico>（256×256）→ `build/icon.ico`
 5. 重新打包。
 
-> `scripts/generate-icons.js` 只负责生成 PNG；`.icns` / `.ico` 需要自行转换。
+> `scripts/generate-icons.js` 只負責生成 PNG；`.icns` / `.ico` 需要自行轉換。
 
-## 2. 添加动画素材
+## 2. 新增動畫素材
 
-把 `.webm` 文件放到：
+把 `.webm` 檔案放到：
 
 ```text
-assets/animations/idle/    # 闲置动画
-assets/animations/click/   # 点击反应动画
+assets/animations/idle/    # 閒置動畫
+assets/animations/click/   # 點擊反應動畫
 ```
 
-应用启动和打开设置页时会扫描这些目录。也可以在设置 → 动画素材里勾选启用哪些文件。
+應用啟動和開啟設定頁時會掃描這些目錄。也可以在設定 → 動畫素材裡勾選啟用哪些檔案。
 
 ### 格式要求
 
-- 格式：WebM（VP8 / VP9 编码）；
-- 建议启用透明通道（Alpha），使用 `yuva420p`；
-- 分辨率建议 512×512 以内；
-- 单个文件建议 < 5MB。
+- 格式：WebM（VP8 / VP9 編碼）；
+- 建議啟用透明通道（Alpha），使用 `yuva420p`；
+- 解析度建議 512×512 以內；
+- 單個檔案建議 < 5MB。
 
-### 用 FFmpeg 转换
+### 用 FFmpeg 轉換
 
 ```bash
 ffmpeg -i input.mov -c:v vp9 -pix_fmt yuva420p output.webm
 ```
 
-或使用 Adobe After Effects、Blender 等工具导出带透明通道的 WebM。
+或使用 Adobe After Effects、Blender 等工具匯出帶透明通道的 WebM。
 
-> 动画素材体积较大，仓库默认只保留示例；素材来源见 README 致谢。
+> 動畫素材體積較大，倉庫預設只保留範例；素材來源見 README 致謝。
 
-## 3. 动画池与点击判定
+## 3. 動畫池與點擊判定
 
-- 闲置动画池：桌宠空闲时随机播放。
-- 点击反应动画池：单击桌宠时随机播放。
-- 双击才弹气泡；文件名里带「点击回应 / 被吓 / 被鼠标 / 拖拽 / 炸毛 / 害羞 / 生气 / 开心跃动 / 傲娇」等关键词的动画会被自动归到点击反应池（`assets/thumb/` 扫描规则同理）。
+- 閒置動畫池：桌寵空閒時隨機播放。
+- 點擊反應動畫池：單擊桌寵時隨機播放。
+- 雙擊才彈氣泡；檔名裡帶「点击回应 / 被吓 / 被鼠标 / 拖拽 / 炸毛 / 害羞 / 生气 / 开心跃动 / 傲娇」等關鍵詞的動畫會被自動歸到點擊反應池（`assets/thumb/` 掃描規則同理）。
 
-## 4. 相关文档
+## 4. 相關文件
 
-- [API 与桌宠配置](configure.md)
-- [插件开发指南](../plugins/development.md)
+- [API 與桌寵配置](configure.md)
+- [外掛開發指南](../plugins/development.md)

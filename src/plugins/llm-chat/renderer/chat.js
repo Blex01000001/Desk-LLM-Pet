@@ -1,9 +1,9 @@
 /**
- * AI 对话窗口逻辑（插件自带渲染进程）
- * 会话管理、流式回复、复制、重命名/删除
+ * AI 對話視窗邏輯（外掛自帶渲染行程）
+ * 會話管理、串流回覆、複製、重新命名/刪除
  *
- * 数据落库完全由插件主进程负责：本地只做渲染与事件响应，
- * 因此流式/非流式、取消生成三种情况的表现保持一致。
+ * 資料落庫完全由外掛主行程負責：本地只做渲染與事件響應，
+ * 因此串流/非串流、取消生成三種情況的表現保持一致。
  */
 
 const SEND_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>';
@@ -37,7 +37,7 @@ async function init() {
   renderConfigInfo();
   renderConvList();
   renderMessages();
-  console.log('💬 AI 对话插件窗口已就绪');
+  console.log('💬 AI 對話外掛視窗已就緒');
 }
 
 function cacheElements() {
@@ -62,7 +62,7 @@ async function loadConfig() {
   try {
     state.config = await window.chatAPI.getConfig();
   } catch (e) {
-    console.error('加载配置失败:', e);
+    console.error('載入配置失敗:', e);
     state.config = null;
   }
 }
@@ -78,11 +78,11 @@ async function loadConversations() {
       await switchConversation(state.conversations[0].id);
     }
   } catch (e) {
-    console.error('加载对话失败:', e);
+    console.error('載入對話失敗:', e);
   }
 }
 
-// ====== 事件监听 ======
+// ====== 事件監聽 ======
 function setupEventListeners() {
   elements.btnMinimize?.addEventListener('click', () => window.chatAPI.minimizeWindow());
   elements.btnClose?.addEventListener('click', () => window.chatAPI.closeWindow());
@@ -90,7 +90,7 @@ function setupEventListeners() {
   elements.btnSend.addEventListener('click', sendMessage);
   elements.btnOpenSettings?.addEventListener('click', async () => {
     const result = await window.chatAPI.openHostSettings();
-    if (!result || !result.success) alert('请右键点击桌宠 → 设置 → AI 对话');
+    if (!result || !result.success) alert('請右鍵點擊桌寵 → 設定 → AI 對話');
   });
 
   elements.messageInput.addEventListener('keydown', (e) => {
@@ -108,7 +108,7 @@ function setupEventListeners() {
     if (e.key === 'Escape') closeRenameModal();
   });
 
-  // 事件委托：快速提问 / 复制 / 会话项操作
+  // 事件委託：快速提問 / 複製 / 會話項操作
   document.addEventListener('click', (e) => {
     const quickBtn = e.target.closest('.quick-btn');
     if (quickBtn) {
@@ -160,7 +160,7 @@ function setupStreamListeners() {
   });
 }
 
-// ====== 渲染：配置信息 ======
+// ====== 渲染：配置資訊 ======
 function renderConfigInfo() {
   const config = state.config || {};
   if (elements.currentModel) elements.currentModel.textContent = config.model || '未配置';
@@ -168,11 +168,11 @@ function renderConfigInfo() {
   elements.keyWarning?.classList.toggle('hidden', !missing);
 }
 
-// ====== 会话管理 ======
+// ====== 會話管理 ======
 async function newConversation() {
   if (state.isStreaming) return;
   try {
-    const { conversation, list } = await window.chatAPI.createConversation('新对话');
+    const { conversation, list } = await window.chatAPI.createConversation('新對話');
     state.conversations = list || [];
     state.activeConvId = conversation ? conversation.id : null;
     state.messages = [];
@@ -180,7 +180,7 @@ async function newConversation() {
     renderMessages();
     elements.messageInput.focus();
   } catch (e) {
-    console.error('创建对话失败:', e);
+    console.error('建立對話失敗:', e);
   }
 }
 
@@ -193,7 +193,7 @@ async function switchConversation(id) {
     renderConvList();
     renderMessages();
   } catch (e) {
-    console.error('切换对话失败:', e);
+    console.error('切換對話失敗:', e);
   }
 }
 
@@ -209,7 +209,7 @@ async function deleteConversation(id) {
     renderConvList();
     renderMessages();
   } catch (e) {
-    console.error('删除对话失败:', e);
+    console.error('刪除對話失敗:', e);
   }
 }
 
@@ -235,13 +235,13 @@ async function confirmRename() {
     const { list } = await window.chatAPI.renameConversation(id, title);
     state.conversations = list || state.conversations;
   } catch (e) {
-    console.error('重命名失败:', e);
+    console.error('重新命名失敗:', e);
   }
   closeRenameModal();
   renderConvList();
 }
 
-/** 用主进程返回的最新摘要更新本地列表 */
+/** 用主行程返回的最新摘要更新本地列表 */
 function upsertConversation(summary) {
   if (!summary || !summary.id) return;
   const idx = state.conversations.findIndex((c) => c.id === summary.id);
@@ -253,23 +253,23 @@ function upsertConversation(summary) {
 function renderConvList() {
   const list = elements.convList;
   if (state.conversations.length === 0) {
-    list.innerHTML = '<div class="conv-empty">暂无对话<br><small>点击上方按钮创建</small></div>';
+    list.innerHTML = '<div class="conv-empty">暫無對話<br><small>點擊上方按鈕建立</small></div>';
     return;
   }
   list.innerHTML = state.conversations.map((c) => `
     <div class="conv-item ${c.id === state.activeConvId ? 'active' : ''}" data-id="${escapeHtml(c.id)}">
       <span class="conv-item-title" title="${escapeHtml(c.title)}">${escapeHtml(c.title)}</span>
       <div class="conv-item-actions">
-        <button class="conv-action-btn rename" title="重命名">✏️</button>
-        <button class="conv-action-btn delete" title="删除">🗑️</button>
+        <button class="conv-action-btn rename" title="重新命名">✏️</button>
+        <button class="conv-action-btn delete" title="刪除">🗑️</button>
       </div>
     </div>
   `).join('');
 }
 
-// ====== 消息发送 ======
+// ====== 訊息傳送 ======
 async function sendMessage() {
-  // 回复中：发送按钮即「停止生成」
+  // 回覆中：傳送按鈕即「停止生成」
   if (state.isStreaming) {
     cancelStream();
     return;
@@ -288,10 +288,10 @@ async function sendMessage() {
   state.requestId = requestId;
   state.streamingText = '';
 
-  // 首次发送时移除欢迎页，避免它把消息挤到屏幕外
+  // 首次傳送時移除歡迎頁，避免它把訊息擠到螢幕外
   elements.messagesContainer.querySelector('.welcome-message')?.remove();
 
-  // 乐观渲染用户消息（主进程负责落库并回推标题）
+  // 樂觀渲染使用者訊息（主行程負責落庫並回推標題）
   appendMessage({ role: 'user', content, timestamp: Date.now() });
   appendAssistantPlaceholder();
   scrollToBottom();
@@ -346,9 +346,9 @@ function finishStreaming(data) {
 
 function handleStreamError(error) {
   document.getElementById('streaming-message')?.remove();
-  const text = String(error || '未知错误');
-  const isNetworkError = /网络请求失败|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|请求超时|流式响应中断/i.test(text);
-  const hint = isNetworkError ? '请检查网络连接，或稍后重试' : '请检查「设置 → AI 对话」中的配置';
+  const text = String(error || '未知錯誤');
+  const isNetworkError = /網路請求失敗|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|請求超時|串流回應中斷/i.test(text);
+  const hint = isNetworkError ? '請檢查網路連線，或稍後重試' : '請檢查「設定 → AI 對話」中的配置';
   const div = document.createElement('div');
   div.className = 'message assistant error';
   div.innerHTML = '<div class="message-avatar">⚠️</div><div class="message-content">' +
@@ -367,7 +367,7 @@ function appendNotice(text) {
   elements.messagesContainer.appendChild(div);
 }
 
-// ====== 消息渲染 ======
+// ====== 訊息渲染 ======
 function appendMessage(msg) {
   elements.messagesContainer.appendChild(buildMessageNode(msg));
 }
@@ -377,16 +377,16 @@ function buildMessageNode(msg) {
   div.className = `message ${msg.role}`;
   div.dataset.content = msg.content;
   const avatar = msg.role === 'user' ? '👤' : '🤖';
-  const time = new Date(msg.timestamp || Date.now()).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  const time = new Date(msg.timestamp || Date.now()).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
   div.innerHTML =
     `<div class="message-avatar">${avatar}</div>` +
     '<div style="flex:1;min-width:0">' +
       `<div class="message-content">${renderMarkdown(msg.content)}</div>` +
       '<div class="message-actions">' +
-        '<button class="message-action-btn" title="复制">' +
+        '<button class="message-action-btn" title="複製">' +
         '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
         '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>' +
-        `<span>复制</span></button><span class="message-time">${time}</span>` +
+        `<span>複製</span></button><span class="message-time">${time}</span>` +
       '</div>' +
     '</div>';
   return div;
@@ -398,13 +398,13 @@ function renderMessages() {
     elements.messagesContainer.innerHTML = `
       <div class="welcome-message">
         <div class="welcome-icon">🐾</div>
-        <h2>欢迎使用 DeskLLMPet AI 对话</h2>
-        <p>点击左侧「新对话」开始聊天，历史对话会自动保存在本地</p>
+        <h2>歡迎使用 DeskLLMPet AI 對話</h2>
+        <p>點擊左側「新對話」開始聊天，歷史對話會自動儲存在本地</p>
         <div class="quick-actions">
-          <button class="quick-btn" data-prompt="用一句话介绍你自己">👋 自我介绍</button>
-          <button class="quick-btn" data-prompt="写一首关于编程的短诗">✍️ 写首诗</button>
-          <button class="quick-btn" data-prompt="解释什么是机器学习">🧠 机器学习</button>
-          <button class="quick-btn" data-prompt="推荐一本好书">📚 推荐好书</button>
+          <button class="quick-btn" data-prompt="用一句話介紹你自己">👋 自我介紹</button>
+          <button class="quick-btn" data-prompt="寫一首關於程式設計的短詩">✍️ 寫首詩</button>
+          <button class="quick-btn" data-prompt="解釋什麼是機器學習">🧠 機器學習</button>
+          <button class="quick-btn" data-prompt="推薦一本好書">📚 推薦好書</button>
         </div>
       </div>`;
     return;
@@ -418,10 +418,10 @@ function copyMessageContent(btn) {
   const done = () => {
     const label = btn.querySelector('span');
     btn.classList.add('copied');
-    if (label) label.textContent = '已复制';
+    if (label) label.textContent = '已複製';
     setTimeout(() => {
       btn.classList.remove('copied');
-      if (label) label.textContent = '复制';
+      if (label) label.textContent = '複製';
     }, 2000);
   };
 
@@ -444,14 +444,14 @@ function fallbackCopy(content, done) {
   if (done) done();
 }
 
-// ====== 工具函数 ======
+// ====== 工具函式 ======
 function setSending(sending) {
   state.isStreaming = sending;
   elements.btnSend.classList.toggle('stop', sending);
-  elements.btnSend.title = sending ? '停止生成' : '发送消息';
+  elements.btnSend.title = sending ? '停止生成' : '傳送訊息';
   elements.btnSend.innerHTML = sending ? STOP_ICON : SEND_ICON;
   if (elements.inputTip) {
-    elements.inputTip.textContent = sending ? '正在回复中 · Enter 停止生成' : 'Enter 发送 · Shift+Enter 换行';
+    elements.inputTip.textContent = sending ? '正在回覆中 · Enter 停止生成' : 'Enter 傳送 · Shift+Enter 換行';
   }
 }
 
@@ -467,7 +467,7 @@ function scrollToBottom() {
   }, 50);
 }
 
-/** 轻量 Markdown 渲染（先转义，再处理代码块） */
+/** 輕量 Markdown 渲染（先轉義，再處理程式碼塊） */
 function renderMarkdown(text) {
   if (!text) return '';
   const codeBlocks = [];

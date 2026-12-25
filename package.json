@@ -1,7 +1,7 @@
 {
   "name": "deskllmpet",
   "version": "1.2.0",
-  "description": "桌面宠物 - 支持 API 余额气泡、插件化扩展的交互式桌面伴侣",
+  "description": "桌面寵物 - 支援 API 餘額氣泡、外掛化擴充的互動式桌面伴侶",
   "main": "src/main/main.js",
   "author": "isKage",
   "license": "MIT",

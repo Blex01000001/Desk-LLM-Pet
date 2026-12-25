@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * 发布准备：同步版本号 + 在 CHANGELOG 插入新版本占位
+ * 發布準備：同步版本號 + 在 CHANGELOG 插入新版本佔位
  *
  * 用法：
  *   npm run release:prepare -- 1.2.0
  *   node scripts/release-prepare.js 1.2.0 --date 2026-12-01
  *   node scripts/release-prepare.js 1.2.0 --dry-run
  *
- * 不做任何 git 操作；提交、打 tag、推送由维护者完成。
+ * 不做任何 git 操作；提交、打 tag、推送由維護者完成。
  */
 
 const fs = require('fs');
@@ -46,7 +46,7 @@ function formatDate(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** 解析参数：第一个非 -- 参数是版本；支持 --date、--dry-run、--force */
+/** 解析參數：第一個非 -- 參數是版本；支援 --date、--dry-run、--force */
 function parseArgs(argv) {
   const out = { version: '', date: '', dryRun: false, force: false };
   for (let i = 0; i < argv.length; i += 1) {
@@ -84,7 +84,7 @@ function insertChangelogSection(changelog, version, date) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.version) fail('用法: npm run release:prepare -- <版本，如 1.2.0>');
-  if (!parseSemver(args.version)) fail(`版本号格式不正确: ${args.version}`);
+  if (!parseSemver(args.version)) fail(`版本號格式不正確: ${args.version}`);
   if (!args.date || !/^\d{4}-\d{2}-\d{2}$/.test(args.date)) {
     args.date = formatDate(new Date());
   }
@@ -94,10 +94,10 @@ function main() {
   const changelog = fs.readFileSync(CHANGELOG_PATH, 'utf8');
 
   if (args.version === pkg.version && !args.force) {
-    fail(`版本号与当前版本相同（${pkg.version}）；如需重新生成请加 --force`);
+    fail(`版本號與當前版本相同（${pkg.version}）；如需重新生成請加 --force`);
   }
   if (compareSemver(args.version, pkg.version) < 0 && !args.force) {
-    fail(`新版本 ${args.version} 低于当前版本 ${pkg.version}；如确实要降级请加 --force`);
+    fail(`新版本 ${args.version} 低於當前版本 ${pkg.version}；如確實要降級請加 --force`);
   }
 
   const nextChangelog = insertChangelogSection(changelog, args.version, args.date);
@@ -110,7 +110,7 @@ function main() {
 
   if (args.dryRun) {
     console.log(`[dry-run] package.json: ${pkg.version} -> ${args.version}`);
-    console.log(`[dry-run] 将插入 CHANGELOG 段落: ## [${args.version}] - ${args.date}`);
+    console.log(`[dry-run] 將插入 CHANGELOG 段落: ## [${args.version}] - ${args.date}`);
     return;
   }
 
@@ -118,15 +118,15 @@ function main() {
   fs.writeFileSync(LOCK_PATH, `${JSON.stringify(nextLock, null, 2)}\n`);
   fs.writeFileSync(CHANGELOG_PATH, nextChangelog);
 
-  console.log(`✅ 版本号已更新: ${pkg.version} -> ${args.version}`);
+  console.log(`✅ 版本號已更新: ${pkg.version} -> ${args.version}`);
   console.log(`✅ 已更新 package.json / package-lock.json`);
   console.log(`✅ 已在 CHANGELOG.md 插入 ## [${args.version}] - ${args.date}`);
   console.log('');
   console.log('下一步：');
-  console.log('  1. 补全 CHANGELOG.md 的变更内容');
+  console.log('  1. 補全 CHANGELOG.md 的變更內容');
   console.log('  2. npm run check && npm run check:renderer');
   console.log('  3. git commit / git tag v' + args.version + ' / git push');
-  console.log('  4. 推送 tag 后由 GitHub Actions 构建并发布 Release');
+  console.log('  4. 推送 tag 後由 GitHub Actions 構建並發布 Release');
 }
 
 if (require.main === module) main();

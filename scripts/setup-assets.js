@@ -1,22 +1,22 @@
 /**
- * 生成默认动画素材的脚本
- * 在没有实际 webm 文件时，应用将使用 Canvas 绘制的占位动画
+ * 生成預設動畫素材的腳本
+ * 在沒有實際 webm 檔案時，應用將使用 Canvas 繪製的佔位動畫
  *
- * 如需添加自定义动画，请将 .webm 文件放入以下目录：
- *   - assets/animations/idle/   (闲置动画)
- *   - assets/animations/click/  (点击反应动画)
+ * 如需新增自訂動畫，請將 .webm 檔案放入以下目錄：
+ *   - assets/animations/idle/   (閒置動畫)
+ *   - assets/animations/click/  (點擊反應動畫)
  *
- * 推荐使用支持透明通道的 WebM 格式（VP8/VP9 + Alpha）
- * 推荐工具：Adobe After Effects、Blender、FFmpeg
+ * 推薦使用支援透明通道的 WebM 格式（VP8/VP9 + Alpha）
+ * 推薦工具：Adobe After Effects、Blender、FFmpeg
  *
- * 使用 FFmpeg 转换示例：
+ * 使用 FFmpeg 轉換範例：
  *   ffmpeg -i input.mov -c:v vp9 -pix_fmt yuva420p output.webm
  */
 
 const fs = require('fs');
 const path = require('path');
 
-// 确保动画目录存在
+// 確保動畫目錄存在
 const idleDir = path.join(__dirname, '..', 'assets', 'animations', 'idle');
 const clickDir = path.join(__dirname, '..', 'assets', 'animations', 'click');
 const buildDir = path.join(__dirname, '..', 'build');
@@ -27,35 +27,35 @@ const buildDir = path.join(__dirname, '..', 'build');
   }
 });
 
-// 创建占位文件说明
-const readmeContent = `# 动画素材目录
+// 建立佔位檔案說明
+const readmeContent = `# 動畫素材目錄
 
-请将 .webm 格式的动画文件放入对应目录：
+請將 .webm 格式的動畫檔案放入對應目錄：
 
-## 闲置动画 (idle/)
-桌宠空闲时随机播放的动画，建议 3-5 秒循环视频。
+## 閒置動畫 (idle/)
+桌寵空閒時隨機播放的動畫，建議 3-5 秒循環影片。
 
-## 点击反应动画 (click/)
-点击桌宠时播放的反应动画，建议 1-3 秒单次播放。
+## 點擊反應動畫 (click/)
+點擊桌寵時播放的反應動畫，建議 1-3 秒單次播放。
 
 ## 格式要求
-- 格式: WebM (VP8/VP9 编码)
-- 建议启用透明通道 (Alpha)
-- 分辨率: 建议 512x512 以内
-- 大小: 每个文件建议 < 5MB
+- 格式: WebM (VP8/VP9 編碼)
+- 建議啟用透明通道 (Alpha)
+- 解析度: 建議 512x512 以內
+- 大小: 每個檔案建議 < 5MB
 
-## 获取动画素材
-- 自行制作：使用 After Effects、Blender 等工具
-- 在线资源：搜索 "animated pet webm" 或 "live2d webm"
-- 社区分享：加入我们的社区获取更多素材
+## 取得動畫素材
+- 自行製作：使用 After Effects、Blender 等工具
+- 線上資源：搜尋 "animated pet webm" 或 "live2d webm"
+- 社群分享：加入我們的社群取得更多素材
 `;
 
 fs.writeFileSync(path.join(idleDir, 'README.md'), readmeContent);
 fs.writeFileSync(path.join(clickDir, 'README.md'), readmeContent);
 
-console.log('✅ 动画素材目录已就绪');
-console.log(`  闲置动画: ${idleDir}`);
-console.log(`  点击动画: ${clickDir}`);
+console.log('✅ 動畫素材目錄已就緒');
+console.log(`  閒置動畫: ${idleDir}`);
+console.log(`  點擊動畫: ${clickDir}`);
 console.log('');
-console.log('💡 提示: 应用内置了 Canvas 占位动画，无需 .webm 文件也能运行');
-console.log('   添加 .webm 文件后将自动使用真实动画素材');
+console.log('💡 提示: 應用內建了 Canvas 佔位動畫，無需 .webm 檔案也能執行');
+console.log('   新增 .webm 檔案後將自動使用真實動畫素材');

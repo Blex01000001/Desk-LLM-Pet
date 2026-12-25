@@ -1,6 +1,6 @@
 /**
- * 持久化存储模块
- * 使用 electron-store 管理应用配置
+ * 持久化儲存模組
+ * 使用 electron-store 管理應用配置
  */
 
 const Store = require('electron-store');
@@ -19,7 +19,7 @@ const defaults = {
   balance: {
     enabled: true,
     intervalMinutes: 30,
-    // 关闭余额气泡后，双击桌宠随机展示的自定义语句（每行一句）
+    // 關閉餘額氣泡後，雙擊桌寵隨機展示的自訂語句（每行一句）
     customPhrases: []
   },
   pet: {
@@ -27,16 +27,16 @@ const defaults = {
     scale: 1.0,
     autoStart: false,
     theme: 'dark',
-    // 窗口裁剪：窗口 = 300 * scale * crop，动画本身保持原大小，只裁掉周围背景
+    // 視窗裁剪：視窗 = 300 * scale * crop，動畫本身保持原大小，只裁掉周圍背景
     crop: 0.55,
     cropOffsetX: 0,
     cropOffsetY: 0
   },
-  // 气泡（独立悬浮窗口）设置
+  // 氣泡（獨立懸浮視窗）設定
   bubble: {
-    scale: 1.0,      // 气泡整体大小倍率
-    offsetX: 0,      // 相对宠物中心的水平偏移（像素）
-    offsetY: 0       // 相对默认位置（宠物正上方）的垂直偏移（像素，负值更靠上）
+    scale: 1.0,      // 氣泡整體大小倍率
+    offsetX: 0,      // 相對寵物中心的水平偏移（像素）
+    offsetY: 0       // 相對預設位置（寵物正上方）的垂直偏移（像素，負值更靠上）
   },
   windowPosition: { petX: null, petY: null },
   firstRun: true
@@ -49,20 +49,20 @@ function getStore() {
   return _store;
 }
 
-// ====== LLM 配置（仅用于余额查询） ======
+// ====== LLM 配置（僅用於餘額查詢） ======
 function getLLMConfig() { return { ...defaults.llm, ...getStore().get('llm') }; }
 function setLLMConfig(config) { getStore().set('llm', { ...getLLMConfig(), ...config }); }
 
-// ====== 余额气泡配置 ======
+// ====== 餘額氣泡配置 ======
 
-/** 单条自定义语句的最大长度 */
+/** 單條自訂語句的最大長度 */
 const MAX_PHRASE_LENGTH = 200;
-/** 自定义语句最多条数 */
+/** 自訂語句最多條數 */
 const MAX_PHRASE_COUNT = 50;
 
 /**
- * 清洗自定义语句：去掉空行、合并换行、去重、限长限量
- * 纯函数，写盘前统一用它，避免脏数据落到配置里
+ * 清洗自訂語句：去掉空行、合併換行、去重、限長限量
+ * 純函式，寫盤前統一用它，避免髒資料落到配置裡
  */
 function normalizeCustomPhrases(input) {
   if (!Array.isArray(input)) return [];
@@ -87,19 +87,19 @@ function setBalanceConfig(config) {
   getStore().set('balance', next);
 }
 
-// ====== 动画配置 ======
+// ====== 動畫配置 ======
 function getAnimationConfig() { return { ...defaults.animations, ...getStore().get('animations') }; }
 function setAnimationConfig(config) { getStore().set('animations', { ...getAnimationConfig(), ...config }); }
 
-// ====== 宠物设置 ======
+// ====== 寵物設定 ======
 function getPetConfig() { return { ...defaults.pet, ...getStore().get('pet') }; }
 function setPetConfig(config) { getStore().set('pet', { ...getPetConfig(), ...config }); }
 
-// ====== 气泡设置 ======
+// ====== 氣泡設定 ======
 function getBubbleConfig() { return { ...defaults.bubble, ...getStore().get('bubble') }; }
 function setBubbleConfig(config) { getStore().set('bubble', { ...getBubbleConfig(), ...config }); }
 
-// ====== 窗口位置 ======
+// ====== 視窗位置 ======
 function saveWindowPosition(x, y) { getStore().set('windowPosition', { petX: x, petY: y }); }
 function getWindowPosition() { return getStore().get('windowPosition'); }
 

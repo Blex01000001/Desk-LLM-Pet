@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * 项目自检（不需要启动 Electron GUI）
+ * 專案自檢（不需要啟動 Electron GUI）
  * ============================================================================
- *   1. 语法检查：对 src 下所有 .js 逐个执行 node --check
- *   2. 插件系统：用「假 Electron + 内存存储」跑一遍宿主的发现/校验/激活/卸载
- *   3. 扩展点：桌宠菜单、托盘菜单、设置面板、命令、设置动作是否都能拿到
- *   4. 独立性：本体核心文件不得引用任何具体插件
- *   5. 回归：已删除的「文件移入回收站」不应残留
+ *   1. 語法檢查：對 src 下所有 .js 逐個執行 node --check
+ *   2. 外掛系統：用「假 Electron + 記憶體儲存」跑一遍宿主的發現/校驗/啟用/解除安裝
+ *   3. 擴充點：桌寵選單、系統匣選單、設定面板、命令、設定動作是否都能拿到
+ *   4. 獨立性：本體核心檔案不得引用任何具體外掛
+ *   5. 回歸：已刪除的「檔案移入資源回收筒」不應殘留
  *
  * 用法：npm run check
  */
@@ -50,7 +50,7 @@ function assert(condition, message) {
 
 function assertEqual(actual, expected, message) {
   if (actual !== expected) {
-    throw new Error(`${message}（期望 ${JSON.stringify(expected)}，实际 ${JSON.stringify(actual)}）`);
+    throw new Error(`${message}（期望 ${JSON.stringify(expected)}，實際 ${JSON.stringify(actual)}）`);
   }
 }
 
@@ -68,7 +68,7 @@ function listFiles(dir, filter, out = []) {
 }
 
 // ============================================================================
-// 假 Electron / 内存存储（让宿主可以脱离 GUI 运行）
+// 假 Electron / 記憶體儲存（讓宿主可以脫離 GUI 執行）
 // ============================================================================
 
 function createFakeElectron() {
@@ -125,10 +125,10 @@ function createFakeElectron() {
     on(channel, fn) { listeners.set(channel, fn); },
     removeHandler(channel) { handlers.delete(channel); },
     removeAllListeners(channel) { listeners.delete(channel); },
-    // 供自检使用
+    // 供自檢使用
     _invoke: (channel, ...args) => {
       const fn = handlers.get(channel);
-      if (!fn) throw new Error(`未注册的 invoke 通道: ${channel}`);
+      if (!fn) throw new Error(`未註冊的 invoke 通道: ${channel}`);
       const sender = {
         getURL: () => 'file:///self-check/src/renderer/settings/settings.html'
       };
@@ -136,12 +136,12 @@ function createFakeElectron() {
     },
     _invokeWithUrl: (channel, url, ...args) => {
       const fn = handlers.get(channel);
-      if (!fn) throw new Error(`未注册的 invoke 通道: ${channel}`);
+      if (!fn) throw new Error(`未註冊的 invoke 通道: ${channel}`);
       return fn({ sender: { getURL: () => url } }, ...args);
     },
     _emit: (channel, event, ...args) => {
       const fn = listeners.get(channel);
-      if (!fn) throw new Error(`未注册的 on 通道: ${channel}`);
+      if (!fn) throw new Error(`未註冊的 on 通道: ${channel}`);
       return fn(event, ...args);
     },
     _channels: () => [...handlers.keys()],
@@ -183,12 +183,12 @@ function createMemoryStoreFactory() {
 
 async function main() {
 // ============================================================================
-// 1. 语法检查
+// 1. 語法檢查
 // ============================================================================
 
-console.log('\n[1/6] 语法检查 (node --check)');
+console.log('\n[1/6] 語法檢查 (node --check)');
 const jsFiles = listFiles(SRC, (f) => f.endsWith('.js'));
-check(`共 ${jsFiles.length} 个 JS 文件语法正确`, () => {
+check(`共 ${jsFiles.length} 個 JS 檔案語法正確`, () => {
   const broken = [];
   for (const file of jsFiles) {
     try {
@@ -201,10 +201,10 @@ check(`共 ${jsFiles.length} 个 JS 文件语法正确`, () => {
 });
 
 // ============================================================================
-// 2. 插件宿主
+// 2. 外掛宿主
 // ============================================================================
 
-console.log('\n[2/6] 插件宿主');
+console.log('\n[2/6] 外掛宿主');
 
 const { createPluginManager, sanitizeFields, sanitizeMenuItems } = require('../src/plugins/plugin-manager');
 
@@ -224,7 +224,7 @@ const host = createPluginManager({
   }
 });
 
-check('sanitizeFields 过滤非法字段并补默认值', () => {
+check('sanitizeFields 過濾非法欄位並補預設值', () => {
   const fields = sanitizeFields([
     { key: 'ok', type: 'number', default: 5, min: 0, max: 10 },
     { key: 'bad key!', type: 'text' },
@@ -232,92 +232,92 @@ check('sanitizeFields 过滤非法字段并补默认值', () => {
     { key: 'unknown', type: 'nope', default: 'x' },
     null
   ]);
-  assertEqual(fields.length, 3, '字段数量');
-  assertEqual(fields[0].type, 'number', 'number 类型保留');
-  assertEqual(fields[0].default, 5, 'number 默认值');
-  assertEqual(fields[2].type, 'text', '未知类型回退为 text');
-  assertEqual(fields[1].default, false, 'boolean 默认值强制为布尔');
+  assertEqual(fields.length, 3, '欄位數量');
+  assertEqual(fields[0].type, 'number', 'number 型別保留');
+  assertEqual(fields[0].default, 5, 'number 預設值');
+  assertEqual(fields[2].type, 'text', '未知型別回退為 text');
+  assertEqual(fields[1].default, false, 'boolean 預設值強制為布林');
 });
 
-check('sanitizeMenuItems 过滤缺少 command 的项', () => {
-  const items = sanitizeMenuItems([{ command: 'a', label: 'A' }, { label: '无命令' }, null]);
-  assertEqual(items.length, 1, '菜单项数量');
-  assertEqual(items[0].icon, '🧩', '默认图标');
+check('sanitizeMenuItems 過濾缺少 command 的項', () => {
+  const items = sanitizeMenuItems([{ command: 'a', label: 'A' }, { label: '無命令' }, null]);
+  assertEqual(items.length, 1, '選單項數量');
+  assertEqual(items[0].icon, '🧩', '預設圖示');
 });
 
 let reports = [];
-await checkAsync('loadAll 能加载本仓库全部插件', async () => {
+await checkAsync('loadAll 能載入本倉庫全部外掛', async () => {
   reports = await host.loadAll();
   const errors = reports.filter((r) => r.status === 'error');
-  assert(errors.length === 0, `存在加载失败的插件: ${errors.map((e) => `${e.id}(${e.error})`).join(', ')}`);
+  assert(errors.length === 0, `存在載入失敗的外掛: ${errors.map((e) => `${e.id}(${e.error})`).join(', ')}`);
   const active = reports.filter((r) => r.status === 'active');
-  assert(active.length >= 1, '至少应加载 1 个插件');
+  assert(active.length >= 1, '至少應載入 1 個外掛');
 });
 
-await checkAsync('重复 loadAll 幂等', async () => {
+await checkAsync('重複 loadAll 冪等', async () => {
   const again = await host.loadAll();
-  assertEqual(again.length, reports.length, '报告数量');
+  assertEqual(again.length, reports.length, '報告數量');
 });
 
-check('llm-chat 贡献了桌宠菜单与托盘菜单', () => {
+check('llm-chat 貢獻了桌寵選單與系統匣選單', () => {
   const pet = host.getPetMenuItems();
   const tray = host.getTrayMenuItems();
-  assert(pet.some((i) => i.pluginId === 'llm-chat' && i.command === 'open-chat'), '缺少桌宠菜单项');
-  assert(tray.some((i) => i.pluginId === 'llm-chat' && i.command === 'open-chat'), '缺少托盘菜单项');
+  assert(pet.some((i) => i.pluginId === 'llm-chat' && i.command === 'open-chat'), '缺少桌寵選單項');
+  assert(tray.some((i) => i.pluginId === 'llm-chat' && i.command === 'open-chat'), '缺少系統匣選單項');
 });
 
-check('设置面板包含字段与动作', () => {
+check('設定面板包含欄位與動作', () => {
   const sections = host.getSettingsSections();
   const section = sections.find((s) => s.pluginId === 'llm-chat');
-  assert(section, '缺少 llm-chat 设置面板');
-  assert(section.fields.length >= 5, `字段过少: ${section.fields.length}`);
-  assert(section.actions.some((a) => a.id === 'test'), '缺少测试连接动作');
+  assert(section, '缺少 llm-chat 設定面板');
+  assert(section.fields.length >= 5, `欄位過少: ${section.fields.length}`);
+  assert(section.actions.some((a) => a.id === 'test'), '缺少測試連線動作');
 });
 
-check('插件 IPC 通道已命名空间化注册', () => {
+check('外掛 IPC 通道已命名空間化註冊', () => {
   const channels = electron.ipcMain._channels();
   assert(channels.includes('plugin:llm-chat:get-config'), '缺少 plugin:llm-chat:get-config');
-  assert(channels.includes('plugins:get-pet-menu'), '缺少宿主注册表通道 plugins:get-pet-menu');
-  assert(channels.includes('plugins:run-command'), '缺少宿主注册表通道 plugins:run-command');
-  // 不允许出现未命名空间化的裸通道
+  assert(channels.includes('plugins:get-pet-menu'), '缺少宿主註冊表通道 plugins:get-pet-menu');
+  assert(channels.includes('plugins:run-command'), '缺少宿主註冊表通道 plugins:run-command');
+  // 不允許出現未命名空間化的裸通道
   const bare = channels.filter((c) => !c.startsWith('plugin:') && !c.startsWith('plugins:'));
-  assertEqual(bare.length, 0, `存在未命名空间化的插件通道: ${bare.join(', ')}`);
+  assertEqual(bare.length, 0, `存在未命名空間化的外掛通道: ${bare.join(', ')}`);
 });
 
-check('插件设置可读写并按类型裁剪', () => {
+check('外掛設定可讀寫並按型別裁剪', () => {
   const saved = host.setPluginSettings('llm-chat', { temperature: 99, stream: false, model: 'deepseek-reasoner' });
-  assert(saved.success, '保存失败');
-  assertEqual(saved.values.temperature, 2, 'temperature 应被裁剪到上限 2');
-  assertEqual(saved.values.stream, false, 'stream 应保存为 false');
-  assertEqual(host.getPluginSettings('llm-chat').model, 'deepseek-reasoner', 'model 读取不一致');
-  assertEqual(host.getPluginSettings('llm-chat').maxTokens, 2048, '未提供的字段应保留默认值');
+  assert(saved.success, '儲存失敗');
+  assertEqual(saved.values.temperature, 2, 'temperature 應被裁剪到上限 2');
+  assertEqual(saved.values.stream, false, 'stream 應儲存為 false');
+  assertEqual(host.getPluginSettings('llm-chat').model, 'deepseek-reasoner', 'model 讀取不一致');
+  assertEqual(host.getPluginSettings('llm-chat').maxTokens, 2048, '未提供的欄位應保留預設值');
 });
 
-await checkAsync('设置动作：未声明动作被拒绝，缺 Key 时给出明确提示', async () => {
+await checkAsync('設定動作：未宣告動作被拒絕，缺 Key 時給出明確提示', async () => {
   const unknown = await host.runSettingsAction('llm-chat', 'nope', {});
-  assertEqual(unknown.success, false, '未声明动作应失败');
+  assertEqual(unknown.success, false, '未宣告動作應失敗');
 
   const noKey = await host.runSettingsAction('llm-chat', 'test', { apiKey: '' });
-  assertEqual(noKey.success, false, '缺少 API Key 时应失败');
-  assert(/API Key/.test(noKey.error || ''), `错误文案不明确: ${noKey.error}`);
+  assertEqual(noKey.success, false, '缺少 API Key 時應失敗');
+  assert(/API Key/.test(noKey.error || ''), `錯誤文案不明確: ${noKey.error}`);
 });
 
-await checkAsync('命令 open-chat 创建插件窗口并注入 preload', async () => {
+await checkAsync('命令 open-chat 建立外掛視窗並注入 preload', async () => {
   const before = electron._windows.length;
   const result = await host.runCommand('llm-chat', 'open-chat', { source: 'self-check' });
-  assert(result.success, `命令执行失败: ${result.error}`);
-  assertEqual(electron._windows.length, before + 1, '窗口数量');
+  assert(result.success, `命令執行失敗: ${result.error}`);
+  assertEqual(electron._windows.length, before + 1, '視窗數量');
   const win = electron._windows[electron._windows.length - 1];
-  assert(win.options.webPreferences.preload.endsWith('preload.js'), '未注入插件 preload');
-  assertEqual(win.options.webPreferences.contextIsolation, true, 'contextIsolation 必须为 true');
-  assertEqual(win.options.webPreferences.nodeIntegration, false, 'nodeIntegration 必须为 false');
-  assert(win.loadedFile && win.loadedFile.endsWith('chat.html'), `窗口页面错误: ${win.loadedFile}`);
-  // 再次触发应复用同一个窗口
+  assert(win.options.webPreferences.preload.endsWith('preload.js'), '未注入外掛 preload');
+  assertEqual(win.options.webPreferences.contextIsolation, true, 'contextIsolation 必須為 true');
+  assertEqual(win.options.webPreferences.nodeIntegration, false, 'nodeIntegration 必須為 false');
+  assert(win.loadedFile && win.loadedFile.endsWith('chat.html'), `視窗頁面錯誤: ${win.loadedFile}`);
+  // 再次觸發應重複使用同一個視窗
   await host.runCommand('llm-chat', 'open-chat', {});
-  assertEqual(electron._windows.length, before + 1, '重复打开不应创建新窗口');
+  assertEqual(electron._windows.length, before + 1, '重複開啟不應建立新視窗');
 });
 
-await checkAsync('缺失 API Key 时发送消息走错误事件（不发起网络请求）', async () => {
+await checkAsync('缺失 API Key 時傳送訊息走錯誤事件（不發起網路請求）', async () => {
   const win = electron._windows[electron._windows.length - 1];
   win.webContents.sent.length = 0;
 
@@ -329,38 +329,38 @@ await checkAsync('缺失 API Key 时发送消息走错误事件（不发起网�
   await new Promise((resolve) => setTimeout(resolve, 20));
 
   const sent = win.webContents.sent.map((m) => m.channel);
-  assert(sent.includes('plugin:llm-chat:conversation-updated'), `缺少会话更新事件: ${sent.join(',')}`);
+  assert(sent.includes('plugin:llm-chat:conversation-updated'), `缺少會話更新事件: ${sent.join(',')}`);
   const errorEvent = win.webContents.sent.find((m) => m.channel === 'plugin:llm-chat:stream-error');
-  assert(errorEvent, `缺少错误事件: ${sent.join(',')}`);
-  assert(/API Key/.test(errorEvent.payload.error || ''), '错误文案未提示配置 API Key');
+  assert(errorEvent, `缺少錯誤事件: ${sent.join(',')}`);
+  assert(/API Key/.test(errorEvent.payload.error || ''), '錯誤文案未提示配置 API Key');
 });
 
-check('未注册命令返回失败而不是抛异常', async () => {
+check('未註冊命令返回失敗而不是拋異常', async () => {
   const result = await host.runCommand('llm-chat', '不存在的命令', {});
-  assertEqual(result.success, true, '未知命令应由插件自行忽略');
+  assertEqual(result.success, true, '未知命令應由外掛自行忽略');
   const missing = await host.runCommand('not-exist', 'x', {});
-  assertEqual(missing.success, false, '不存在的插件应返回失败');
+  assertEqual(missing.success, false, '不存在的外掛應返回失敗');
 });
 
-check('会话列表已持久化到插件私有存储', () => {
+check('會話列表已持久化到外掛私有儲存', () => {
   const list = electron.ipcMain._invoke('plugin:llm-chat:list-conversations');
-  assert(Array.isArray(list), '会话列表不是数组');
-  assert(list.length >= 1, '上一步发送消息应创建一个会话');
-  assert(list[0].messageCount >= 1, '会话中应包含用户消息');
+  assert(Array.isArray(list), '會話列表不是陣列');
+  assert(list.length >= 1, '上一步傳送訊息應建立一個會話');
+  assert(list[0].messageCount >= 1, '會話中應包含使用者訊息');
 });
 
-await checkAsync('deactivateAll 注销通道并关闭插件窗口', async () => {
+await checkAsync('deactivateAll 註銷通道並關閉外掛視窗', async () => {
   await host.deactivateAll();
   const channels = electron.ipcMain._channels();
   const leftover = channels.filter((c) => c.startsWith('plugin:llm-chat:'));
-  assertEqual(leftover.length, 0, `仍有残留通道: ${leftover.join(', ')}`);
-  assert(electron._windows.every((w) => w.isDestroyed()), '插件窗口未关闭');
-  // 注册表通道属于宿主，应当保留
-  assert(channels.includes('plugins:get-pet-menu'), '宿主注册表通道被误删');
+  assertEqual(leftover.length, 0, `仍有殘留通道: ${leftover.join(', ')}`);
+  assert(electron._windows.every((w) => w.isDestroyed()), '外掛視窗未關閉');
+  // 註冊表通道屬於宿主，應當保留
+  assert(channels.includes('plugins:get-pet-menu'), '宿主註冊表通道被誤刪');
 });
 
 // ============================================================================
-// 2b. 插件管理（目录 / 安装 / 卸载 / 重载 / 安全）
+// 2b. 外掛管理（目錄 / 安裝 / 解除安裝 / 重新載入 / 安全）
 // ============================================================================
 
 const AdmZip = require('adm-zip');
@@ -374,32 +374,32 @@ function writeSelfCheckPackage(name, manifest, mainSource) {
   return packagePath;
 }
 
-await checkAsync('插件目录包含内置插件与来源信息', async () => {
+await checkAsync('外掛目錄包含內建外掛與來源資訊', async () => {
   await host.reloadAll();
   const list = host.listPlugins();
   const chat = list.find((item) => item.id === 'llm-chat');
-  assert(chat, '列表里缺少内置插件 llm-chat');
-  assertEqual(chat.origin, 'builtin', '内置插件来源');
-  assertEqual(chat.status, 'active', '内置插件状态');
-  assert(chat.hasSettings === true, '内置插件应有设置面板');
+  assert(chat, '列表裡缺少內建外掛 llm-chat');
+  assertEqual(chat.origin, 'builtin', '內建外掛來源');
+  assertEqual(chat.status, 'active', '內建外掛狀態');
+  assert(chat.hasSettings === true, '內建外掛應有設定面板');
 });
 
-await checkAsync('旧版插件数据会迁移到 plugin-data', async () => {
+await checkAsync('舊版外掛資料會遷移到 plugin-data', async () => {
   const legacyDir = path.join(CHECK_USER_PLUGINS, 'legacy-demo');
   fs.mkdirSync(legacyDir, { recursive: true });
   fs.writeFileSync(path.join(legacyDir, 'settings.json'), '{"settings":{"x":1}}');
   await host.reloadAll();
-  assert(!fs.existsSync(legacyDir), '旧数据目录应被移走');
+  assert(!fs.existsSync(legacyDir), '舊資料目錄應被移走');
   const moved = path.join(CHECK_PLUGIN_DATA, 'legacy-demo', 'settings.json');
-  assert(fs.existsSync(moved), '旧数据未迁移到 plugin-data');
+  assert(fs.existsSync(moved), '舊資料未遷移到 plugin-data');
 });
 
-await checkAsync('安装插件包 → 加载 → 卸载 → 注销 IPC', async () => {
+await checkAsync('安裝外掛包 → 載入 → 解除安裝 → 註銷 IPC', async () => {
   const fixturePath = writeSelfCheckPackage(
     'self-check-fixture-1.0.0',
     {
       id: 'self-check-fixture',
-      name: '自检夹具',
+      name: '自檢夾具',
       version: '1.0.0',
       description: 'self-check fixture',
       author: 'self-check',
@@ -410,30 +410,30 @@ await checkAsync('安装插件包 → 加载 → 卸载 → 注销 IPC', async (
   );
 
   const inspected = host.inspectPackage(fixturePath);
-  assert(inspected.ok === true, `预览失败: ${inspected.error}`);
+  assert(inspected.ok === true, `預覽失敗: ${inspected.error}`);
 
   const result = await host.installFromPackage(fixturePath);
-  assert(result.success === true, `安装失败: ${result.error}`);
+  assert(result.success === true, `安裝失敗: ${result.error}`);
 
   const installed = host.listPlugins().find((item) => item.id === 'self-check-fixture');
-  assert(installed, '安装后列表里没有插件');
-  assertEqual(installed.origin, 'package', '安装来源');
-  assertEqual(installed.status, 'active', '安装后状态');
-  assert(electron.ipcMain._channels().includes('plugin:self-check-fixture:ping'), '插件 IPC 未注册');
-  assertEqual(electron.ipcMain._invoke('plugin:self-check-fixture:ping').ok, true, '插件 IPC 调用失败');
+  assert(installed, '安裝後列表裡沒有外掛');
+  assertEqual(installed.origin, 'package', '安裝來源');
+  assertEqual(installed.status, 'active', '安裝後狀態');
+  assert(electron.ipcMain._channels().includes('plugin:self-check-fixture:ping'), '外掛 IPC 未註冊');
+  assertEqual(electron.ipcMain._invoke('plugin:self-check-fixture:ping').ok, true, '外掛 IPC 呼叫失敗');
 
   const uninstalled = await host.uninstallPlugin('self-check-fixture');
-  assert(uninstalled.success === true, `卸载失败: ${uninstalled.error}`);
-  assert(!host.listPlugins().some((item) => item.id === 'self-check-fixture'), '卸载后列表仍有插件');
-  assert(!electron.ipcMain._channels().includes('plugin:self-check-fixture:ping'), '卸载后插件 IPC 未注销');
+  assert(uninstalled.success === true, `解除安裝失敗: ${uninstalled.error}`);
+  assert(!host.listPlugins().some((item) => item.id === 'self-check-fixture'), '解除安裝後列表仍有外掛');
+  assert(!electron.ipcMain._channels().includes('plugin:self-check-fixture:ping'), '解除安裝後外掛 IPC 未註銷');
 });
 
-await checkAsync('放入插件目录的 .dlmpet 会在重载时自动安装', async () => {
+await checkAsync('放入外掛目錄的 .dlmpet 會在重新載入時自動安裝', async () => {
   const packagePath = writeSelfCheckPackage(
     'auto-scan-1.0.0',
     {
       id: 'auto-scan-check',
-      name: '自动扫描夹具',
+      name: '自動掃描夾具',
       version: '1.0.0',
       description: 'auto scan fixture',
       author: 'self-check',
@@ -447,60 +447,60 @@ await checkAsync('放入插件目录的 .dlmpet 会在重载时自动安装', as
 
   await host.reloadAll();
   const entry = host.listPlugins().find((item) => item.id === 'auto-scan-check');
-  assert(entry, '放入插件目录的包没有被自动安装');
-  assertEqual(entry.status, 'active', '自动安装后状态');
-  assert(!fs.existsSync(dropped), '自动安装后包应移入 .packages/.failed');
+  assert(entry, '放入外掛目錄的包沒有被自動安裝');
+  assertEqual(entry.status, 'active', '自動安裝後狀態');
+  assert(!fs.existsSync(dropped), '自動安裝後包應移入 .packages/.failed');
 
   const removed = await host.uninstallPlugin('auto-scan-check');
-  assert(removed.success === true, `清理自动安装夹具失败: ${removed.error}`);
+  assert(removed.success === true, `清理自動安裝夾具失敗: ${removed.error}`);
 });
 
-await checkAsync('启用 / 禁用插件会重载菜单与状态', async () => {
+await checkAsync('啟用 / 停用外掛會重新載入選單與狀態', async () => {
   const disabled = await host.setPluginEnabled('llm-chat', false);
-  assert(disabled.success === true, `禁用失败: ${disabled.error}`);
-  assertEqual(host.listPlugins().find((item) => item.id === 'llm-chat').status, 'disabled', '禁用状态');
-  assert(!host.getPetMenuItems().some((item) => item.pluginId === 'llm-chat'), '禁用后菜单应移除');
+  assert(disabled.success === true, `停用失敗: ${disabled.error}`);
+  assertEqual(host.listPlugins().find((item) => item.id === 'llm-chat').status, 'disabled', '停用狀態');
+  assert(!host.getPetMenuItems().some((item) => item.pluginId === 'llm-chat'), '停用後選單應移除');
 
   const enabled = await host.setPluginEnabled('llm-chat', true);
-  assert(enabled.success === true, `启用失败: ${enabled.error}`);
-  assertEqual(host.listPlugins().find((item) => item.id === 'llm-chat').status, 'active', '启用状态');
-  assert(host.getPetMenuItems().some((item) => item.pluginId === 'llm-chat'), '启用后菜单应恢复');
+  assert(enabled.success === true, `啟用失敗: ${enabled.error}`);
+  assertEqual(host.listPlugins().find((item) => item.id === 'llm-chat').status, 'active', '啟用狀態');
+  assert(host.getPetMenuItems().some((item) => item.pluginId === 'llm-chat'), '啟用後選單應恢復');
 });
 
-await check('插件管理 IPC 只允许设置窗口调用', () => {
+await check('外掛管理 IPC 只允許設定視窗呼叫', () => {
   const denied = { message: '' };
   try {
     electron.ipcMain._invokeWithUrl('plugins:inspect-package', 'file:///tmp/evil.html', '/tmp/x.dlmpet');
   } catch (e) {
     denied.message = e.message;
   }
-  assert(/设置窗口/.test(denied.message), `非设置窗口未被拒绝: ${denied.message}`);
+  assert(/設定視窗/.test(denied.message), `非設定視窗未被拒絕: ${denied.message}`);
 
   const list = electron.ipcMain._invokeWithUrl(
     'plugins:list',
     'file:///self-check/src/renderer/settings/settings.html'
   );
-  assert(Array.isArray(list) && list.some((item) => item.id === 'llm-chat'), '设置窗口读取列表失败');
+  assert(Array.isArray(list) && list.some((item) => item.id === 'llm-chat'), '設定視窗讀取列表失敗');
 });
 
 // ============================================================================
-// 3. 插件内部纯逻辑（对话客户端 / 会话仓库）
+// 3. 外掛內部純邏輯（對話客戶端 / 會話倉庫）
 // ============================================================================
 
-console.log('\n[3/6] 插件内部逻辑');
+console.log('\n[3/6] 外掛內部邏輯');
 
 const { resolveChatEndpoint, parseSseLine, createSseParser, requestChat } = require('../src/plugins/llm-chat/chat-client');
 const { createConversationStore } = require('../src/plugins/llm-chat/conversations');
 
-check('resolveChatEndpoint 规范化各种写法', () => {
+check('resolveChatEndpoint 規範化各種寫法', () => {
   assertEqual(resolveChatEndpoint(''), 'https://api.deepseek.com/v1/chat/completions', '空地址');
   assertEqual(resolveChatEndpoint('https://api.deepseek.com'), 'https://api.deepseek.com/v1/chat/completions', 'base 地址');
-  assertEqual(resolveChatEndpoint('https://api.deepseek.com/v1/'), 'https://api.deepseek.com/v1/chat/completions', '带 /v1');
-  assertEqual(resolveChatEndpoint('https://api.openai.com/v1/chat/completions'), 'https://api.openai.com/v1/chat/completions', '完整端点');
-  assertEqual(resolveChatEndpoint('localhost:11434/v1'), 'https://localhost:11434/v1/chat/completions', '自动补协议');
+  assertEqual(resolveChatEndpoint('https://api.deepseek.com/v1/'), 'https://api.deepseek.com/v1/chat/completions', '帶 /v1');
+  assertEqual(resolveChatEndpoint('https://api.openai.com/v1/chat/completions'), 'https://api.openai.com/v1/chat/completions', '完整端點');
+  assertEqual(resolveChatEndpoint('localhost:11434/v1'), 'https://localhost:11434/v1/chat/completions', '自動補協議');
 });
 
-await checkAsync('对话请求会带 User-Agent（避免 API 边缘节点 ECONNRESET）', async () => {
+await checkAsync('對話請求會帶 User-Agent（避免 API 邊緣節點 ECONNRESET）', async () => {
   const http = require('http');
   let userAgent = '';
   const server = http.createServer((req, res) => {
@@ -520,141 +520,141 @@ await checkAsync('对话请求会带 User-Agent（避免 API 边缘节点 ECONNR
       [{ role: 'user', content: '你好' }],
       { stream: false }
     ).promise;
-    assertEqual(result, 'ok', '本地对话响应解析');
-    assert(/DeskLLMPet/.test(userAgent), `请求缺少 User-Agent（${userAgent || '空'}）`);
+    assertEqual(result, 'ok', '本地對話回應解析');
+    assert(/DeskLLMPet/.test(userAgent), `請求缺少 User-Agent（${userAgent || '空'}）`);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
 });
 
-check('SSE 解析：跨 chunk 拼接 + 忽略噪声行', () => {
+check('SSE 解析：跨 chunk 拼接 + 忽略噪聲行', () => {
   const chunks = [];
   const parser = createSseParser((t) => chunks.push(t));
   parser.push('data: {"choices":[{"delta":{"content":"你"}}]}\n\ndata: {"choices":[{"delta":{"cont');
   parser.push('ent":"好"}}]}\n');
   parser.push('data: [DONE]\n');
   parser.flush();
-  assertEqual(chunks.join(''), '你好', '增量内容拼接错误');
-  assertEqual(parseSseLine('data: [DONE]').done, true, '[DONE] 未识别');
-  assertEqual(parseSseLine(': keep-alive'), null, '注释行应被忽略');
-  assertEqual(parseSseLine('event: ping'), null, '非 data 行应被忽略');
+  assertEqual(chunks.join(''), '你好', '增量內容拼接錯誤');
+  assertEqual(parseSseLine('data: [DONE]').done, true, '[DONE] 未識別');
+  assertEqual(parseSseLine(': keep-alive'), null, '註解行應被忽略');
+  assertEqual(parseSseLine('event: ping'), null, '非 data 行應被忽略');
 });
 
-check('会话仓库：创建 / 追加 / 自动标题 / 删除', () => {
+check('會話倉庫：建立 / 追加 / 自動標題 / 刪除', () => {
   const store = createMemoryStoreFactory()({ name: 'data', cwd: '/tmp/x', defaults: { conversations: [], activeConversationId: null } });
   const repo = createConversationStore(store);
 
-  const created = repo.create('新对话');
-  assert(created && created.id, '创建会话失败');
-  assertEqual(repo.getActiveId(), created.id, '活跃会话未切换');
+  const created = repo.create('新對話');
+  assert(created && created.id, '建立會話失敗');
+  assertEqual(repo.getActiveId(), created.id, '活躍會話未切換');
 
-  const first = repo.addMessage(created.id, { role: 'user', content: '帮我写一个冒泡排序，要带注释的' });
-  assert(/冒泡排序/.test(first.conversation.title), `标题未自动生成: ${first.conversation.title}`);
-  assert(first.conversation.title.length <= 25, '标题过长未截断');
+  const first = repo.addMessage(created.id, { role: 'user', content: '幫我寫一個氣泡排序，要帶註解的' });
+  assert(/氣泡排序/.test(first.conversation.title), `標題未自動生成: ${first.conversation.title}`);
+  assert(first.conversation.title.length <= 25, '標題過長未截斷');
 
   repo.addMessage(created.id, { role: 'assistant', content: '好的' });
-  assertEqual(repo.get(created.id).messages.length, 2, '消息数量');
+  assertEqual(repo.get(created.id).messages.length, 2, '訊息數量');
 
-  const renamed = repo.rename(created.id, '排序算法');
-  assertEqual(renamed.title, '排序算法', '重命名失败');
+  const renamed = repo.rename(created.id, '排序演算法');
+  assertEqual(renamed.title, '排序演算法', '重新命名失敗');
 
-  const second = repo.create('第二个会话');
-  assertEqual(repo.list().length, 2, '会话列表数量');
-  assertEqual(repo.list()[0].id, second.id, '最近更新的会话应排在最前');
+  const second = repo.create('第二個會話');
+  assertEqual(repo.list().length, 2, '會話列表數量');
+  assertEqual(repo.list()[0].id, second.id, '最近更新的會話應排在最前');
 
   repo.remove(created.id);
-  assertEqual(repo.list().length, 1, '删除后数量');
-  assertEqual(repo.getActiveId(), second.id, '删除活跃会话后应切到剩余会话');
+  assertEqual(repo.list().length, 1, '刪除後數量');
+  assertEqual(repo.getActiveId(), second.id, '刪除活躍會話後應切到剩餘會話');
 });
 
 // ============================================================================
-// 4. 右键菜单 & 双击气泡
+// 4. 右鍵選單 & 雙擊氣泡
 // ============================================================================
 
-console.log('\n[4/6] 右键菜单与双击气泡');
+console.log('\n[4/6] 右鍵選單與雙擊氣泡');
 
 const { computeMenuBounds, MAX_WIDTH } = require('../src/main/menu-window');
 const { normalizeCustomPhrases, MAX_PHRASE_LENGTH, MAX_PHRASE_COUNT } = require('../src/shared/store');
 
-check('自定义语句写盘前会被清洗（去空行 / 折叠换行 / 去重 / 限长限量）', () => {
-  assertEqual(normalizeCustomPhrases(null).length, 0, '非数组应回退为空');
-  assertEqual(normalizeCustomPhrases('你好').length, 0, '非数组字符串应被忽略');
-  assertEqual(normalizeCustomPhrases([' 你好 ', '', '   ', '你好', 42, 'a\nb']).join('|'), '你好|a b', '清洗结果不一致');
-  assertEqual(normalizeCustomPhrases(['x'.repeat(500)])[0].length, MAX_PHRASE_LENGTH, '超长语句未截断');
+check('自訂語句寫盤前會被清洗（去空行 / 摺疊換行 / 去重 / 限長限量）', () => {
+  assertEqual(normalizeCustomPhrases(null).length, 0, '非陣列應回退為空');
+  assertEqual(normalizeCustomPhrases('你好').length, 0, '非陣列字串應被忽略');
+  assertEqual(normalizeCustomPhrases([' 你好 ', '', '   ', '你好', 42, 'a\nb']).join('|'), '你好|a b', '清洗結果不一致');
+  assertEqual(normalizeCustomPhrases(['x'.repeat(500)])[0].length, MAX_PHRASE_LENGTH, '超長語句未截斷');
   const many = Array.from({ length: MAX_PHRASE_COUNT + 20 }, (_, i) => `第 ${i} 句`);
-  assertEqual(normalizeCustomPhrases(many).length, MAX_PHRASE_COUNT, '条数未限制');
+  assertEqual(normalizeCustomPhrases(many).length, MAX_PHRASE_COUNT, '條數未限制');
 });
 
-check('右键菜单：贴着鼠标展开，且任何情况下都完整落在屏幕内', () => {
+check('右鍵選單：貼著滑鼠展開，且任何情況下都完整落在螢幕內', () => {
   const workArea = { x: 0, y: 0, width: 1440, height: 900 };
   const size = { width: 200, height: 260 };
 
   const normal = computeMenuBounds({ anchor: { x: 300, y: 200 }, size, workArea });
-  assertEqual(`${normal.x},${normal.y},${normal.width},${normal.height}`, '302,202,200,260', '常规展开位置不对');
+  assertEqual(`${normal.x},${normal.y},${normal.width},${normal.height}`, '302,202,200,260', '常規展開位置不對');
 
-  // 屏幕右下角：翻到鼠标左上侧，仍然完整可见
+  // 螢幕右下角：翻到滑鼠左上側，仍然完整可見
   const corner = computeMenuBounds({ anchor: { x: 1436, y: 896 }, size, workArea });
-  assert(corner.x >= workArea.x && corner.x + corner.width <= workArea.width, `横向越界: ${JSON.stringify(corner)}`);
-  assert(corner.y >= workArea.y && corner.y + corner.height <= workArea.height, `纵向越界: ${JSON.stringify(corner)}`);
+  assert(corner.x >= workArea.x && corner.x + corner.width <= workArea.width, `橫向越界: ${JSON.stringify(corner)}`);
+  assert(corner.y >= workArea.y && corner.y + corner.height <= workArea.height, `縱向越界: ${JSON.stringify(corner)}`);
 
-  // 插件菜单项特别多：高度收敛在屏幕内（菜单内部滚动），不会被裁掉
+  // 外掛選單項特別多：高度收斂在螢幕內（選單內部捲動），不會被裁掉
   const manyItems = computeMenuBounds({ anchor: { x: 100, y: 100 }, size: { width: 200, height: 5000 }, workArea });
-  assert(manyItems.height <= workArea.height - 8, `高度未收敛: ${manyItems.height}`);
-  assert(manyItems.y + manyItems.height <= workArea.height, `纵向越界: ${JSON.stringify(manyItems)}`);
+  assert(manyItems.height <= workArea.height - 8, `高度未收斂: ${manyItems.height}`);
+  assert(manyItems.y + manyItems.height <= workArea.height, `縱向越界: ${JSON.stringify(manyItems)}`);
 
-  // 超长插件名：宽度有上限（菜单内用省略号）
+  // 超長外掛名：寬度有上限（選單內用省略號）
   const wide = computeMenuBounds({ anchor: { x: 100, y: 100 }, size: { width: 3000, height: 120 }, workArea });
-  assert(wide.width <= MAX_WIDTH, `宽度未收敛: ${wide.width}`);
+  assert(wide.width <= MAX_WIDTH, `寬度未收斂: ${wide.width}`);
 
-  // 任务栏在顶部（可用区域 y 不为 0）时同样不能越界
+  // 工作列在頂部（可用區域 y 不為 0）時同樣不能越界
   const shifted = { x: 0, y: 40, width: 1440, height: 860 };
   const onShifted = computeMenuBounds({ anchor: { x: 1000, y: 880 }, size, workArea: shifted });
   assert(onShifted.y + onShifted.height <= shifted.y + shifted.height, `越界: ${JSON.stringify(onShifted)}`);
 });
 
-check('右键菜单：主进程与渲染进程的通道已经连线', () => {
+check('右鍵選單：主行程與渲染行程的通道已經連線', () => {
   const petPreload = readFile('src/preload/pet-preload.js');
   const menuPreload = readFile('src/preload/menu-preload.js');
   const menuMain = readFile('src/main/menu-window.js');
   const ipc = readFile('src/main/ipc-handlers.js');
 
   assert(/ipcRenderer\.invoke\('open-pet-menu'/.test(petPreload), 'pet-preload 未暴露 openPetMenu');
-  assert(/ipcRenderer\.on\('pet-menu-action'/.test(petPreload), 'pet-preload 未监听 pet-menu-action');
-  assert(/ipcMain\.handle\('open-pet-menu'/.test(ipc), '未注册 open-pet-menu');
-  assert(/webContents\.send\('pet-menu-action'/.test(menuMain), 'menu-window 未发送 pet-menu-action');
+  assert(/ipcRenderer\.on\('pet-menu-action'/.test(petPreload), 'pet-preload 未監聽 pet-menu-action');
+  assert(/ipcMain\.handle\('open-pet-menu'/.test(ipc), '未註冊 open-pet-menu');
+  assert(/webContents\.send\('pet-menu-action'/.test(menuMain), 'menu-window 未傳送 pet-menu-action');
 
-  assert(/ipcRenderer\.on\('menu-show'/.test(menuPreload), 'menu-preload 未监听 menu-show');
-  assert(/webContents\.send\('menu-show'\)/.test(menuMain), 'menu-window 未发送 menu-show');
-  assert(/ipcRenderer\.send\('menu-size'/.test(menuPreload), 'menu-preload 未上报 menu-size');
-  assert(/ipcMain\.on\('menu-size'/.test(ipc), '未注册 menu-size');
-  assert(/ipcMain\.on\('menu-select'/.test(ipc), '未注册 menu-select');
-  assert(/ipcMain\.on\('menu-close'/.test(ipc), '未注册 menu-close');
-  assert(/'renderer',\s*'menu',\s*'menu\.html'/.test(menuMain), '菜单窗口未加载 menu.html');
+  assert(/ipcRenderer\.on\('menu-show'/.test(menuPreload), 'menu-preload 未監聽 menu-show');
+  assert(/webContents\.send\('menu-show'\)/.test(menuMain), 'menu-window 未傳送 menu-show');
+  assert(/ipcRenderer\.send\('menu-size'/.test(menuPreload), 'menu-preload 未上報 menu-size');
+  assert(/ipcMain\.on\('menu-size'/.test(ipc), '未註冊 menu-size');
+  assert(/ipcMain\.on\('menu-select'/.test(ipc), '未註冊 menu-select');
+  assert(/ipcMain\.on\('menu-close'/.test(ipc), '未註冊 menu-close');
+  assert(/'renderer',\s*'menu',\s*'menu\.html'/.test(menuMain), '選單視窗未載入 menu.html');
 });
 
-check('桌宠页面不再自带会被窗口裁掉的右键菜单', () => {
-  assert(!/context-menu/.test(readFile('src/renderer/pet/pet.html')), 'pet.html 仍在页面内渲染菜单');
-  assert(!/context-menu/.test(readFile('src/renderer/pet/pet.css')), 'pet.css 仍残留页面内菜单样式');
-  assert(!/context-menu/.test(readFile('src/renderer/pet/pet.js')), 'pet.js 仍残留页面内菜单逻辑');
-  assert(/openPetMenu/.test(readFile('src/renderer/pet/pet.js')), 'pet.js 未改为请求独立菜单窗口');
+check('桌寵頁面不再自帶會被視窗裁掉的右鍵選單', () => {
+  assert(!/context-menu/.test(readFile('src/renderer/pet/pet.html')), 'pet.html 仍在頁面內渲染選單');
+  assert(!/context-menu/.test(readFile('src/renderer/pet/pet.css')), 'pet.css 仍殘留頁面內選單樣式');
+  assert(!/context-menu/.test(readFile('src/renderer/pet/pet.js')), 'pet.js 仍殘留頁面內選單邏輯');
+  assert(/openPetMenu/.test(readFile('src/renderer/pet/pet.js')), 'pet.js 未改為請求獨立選單視窗');
 });
 
-check('桌宠：单击只播动画，双击才弹气泡（余额或自定义语句）', () => {
+check('桌寵：單擊只播動畫，雙擊才彈氣泡（餘額或自訂語句）', () => {
   const pet = readFile('src/renderer/pet/pet.js');
-  assert(/const DOUBLE_CLICK_MS\s*=\s*\d+/.test(pet), '缺少双击判定阈值');
-  assert(/function handlePetClick\(/.test(pet), '缺少单击 / 双击分发入口');
-  assert(/\} else \{\s*playClickReaction\(\);\s*\}/.test(pet), '单击分支应当只播放点击反应动画');
-  assert(/if \(isDoubleClick\) \{\s*triggerBubble\(\);/.test(pet), '双击分支未触发气泡');
+  assert(/const DOUBLE_CLICK_MS\s*=\s*\d+/.test(pet), '缺少雙擊判定閾值');
+  assert(/function handlePetClick\(/.test(pet), '缺少單擊 / 雙擊分發入口');
+  assert(/\} else \{\s*playClickReaction\(\);\s*\}/.test(pet), '單擊分支應當只播放點擊反應動畫');
+  assert(/if \(isDoubleClick\) \{\s*triggerBubble\(\);/.test(pet), '雙擊分支未觸發氣泡');
   const randomBubble = pet.slice(pet.indexOf('function showRandomBubble()'));
-  assert(/customPhrases/.test(randomBubble.slice(0, 400)), '随机气泡未接入自定义语句');
+  assert(/customPhrases/.test(randomBubble.slice(0, 400)), '隨機氣泡未接入自訂語句');
 
   const settingsHtml = readFile('src/renderer/settings/settings.html');
-  assert(/id="balance-phrases"/.test(settingsHtml), '设置页缺少自定义语句输入框');
-  assert(/id="btn-preview-phrase"/.test(settingsHtml), '设置页缺少自定义语句预览按钮');
+  assert(/id="balance-phrases"/.test(settingsHtml), '設定頁缺少自訂語句輸入框');
+  assert(/id="btn-preview-phrase"/.test(settingsHtml), '設定頁缺少自訂語句預覽按鈕');
   assert(/previewPhrase/.test(readFile('src/preload/settings-preload.js')), 'settings-preload 未暴露 previewPhrase');
 });
 
-check('设置页包含插件管理入口与静态元素', () => {
+check('設定頁包含外掛管理入口與靜態元素', () => {
   const html = readFile('src/renderer/settings/settings.html');
   for (const id of [
     'tab-plugins', 'plugin-dropzone', 'plugin-user-dir',
@@ -663,9 +663,9 @@ check('设置页包含插件管理入口与静态元素', () => {
     'plugin-modal', 'plugin-modal-title', 'plugin-modal-body',
     'plugin-trust-row', 'plugin-trust-check', 'plugin-modal-cancel', 'plugin-modal-confirm'
   ]) {
-    assert(html.includes(`id="${id}"`), `设置页缺少 #${id}`);
+    assert(html.includes(`id="${id}"`), `設定頁缺少 #${id}`);
   }
-  assert(/data-tab="plugins"/.test(html), '设置页缺少插件标签');
+  assert(/data-tab="plugins"/.test(html), '設定頁缺少外掛標籤');
   const preload = readFile('src/preload/settings-preload.js');
   for (const name of [
     'getPlugins', 'getPluginPaths', 'pickPluginPackage', 'inspectPluginPackage',
@@ -676,42 +676,42 @@ check('设置页包含插件管理入口与静态元素', () => {
   }
 });
 
-check('版本信息单一来源：package.json / package-lock / CHANGELOG', () => {
+check('版本資訊單一來源：package.json / package-lock / CHANGELOG', () => {
   const pkg = JSON.parse(readFile('package.json'));
-  assert(/^\d+\.\d+\.\d+$/.test(pkg.version), `package.json 版本号格式异常: ${pkg.version}`);
+  assert(/^\d+\.\d+\.\d+$/.test(pkg.version), `package.json 版本號格式異常: ${pkg.version}`);
 
   const lock = JSON.parse(readFile('package-lock.json'));
-  assertEqual(lock.version, pkg.version, 'package-lock.json 根版本号');
+  assertEqual(lock.version, pkg.version, 'package-lock.json 根版本號');
   assertEqual(lock.packages && lock.packages[''] && lock.packages[''].version, pkg.version,
-    'package-lock.json packages[""] 版本号');
+    'package-lock.json packages[""] 版本號');
 
   const changelog = readFile('CHANGELOG.md');
   const { extractSection } = require('./release-notes');
   const section = extractSection(changelog, pkg.version);
-  assert(section && section.includes(pkg.version), `CHANGELOG.md 缺少当前版本 ${pkg.version} 的段落`);
+  assert(section && section.includes(pkg.version), `CHANGELOG.md 缺少當前版本 ${pkg.version} 的段落`);
 
-  // README / 设置页不再写死当前版本号
+  // README / 設定頁不再寫死當前版本號
   const readme = readFile('README.md');
-  assert(!readme.includes(`v${pkg.version}`), `README.md 不应写死当前版本 v${pkg.version}`);
+  assert(!readme.includes(`v${pkg.version}`), `README.md 不應寫死當前版本 v${pkg.version}`);
   const about = readFile('src/renderer/settings/settings.html');
-  assert(!about.includes(`v${pkg.version}`), `设置页不应写死当前版本 v${pkg.version}`);
-  assert(/getAppPath/.test(readFile('src/renderer/settings/settings.js')), '设置页版本号应动态注入');
+  assert(!about.includes(`v${pkg.version}`), `設定頁不應寫死當前版本 v${pkg.version}`);
+  assert(/getAppPath/.test(readFile('src/renderer/settings/settings.js')), '設定頁版本號應動態注入');
 
-  // GitHub Release 正文由 CHANGELOG 提取，不能再依赖逐版本 RELEASE 文件
+  // GitHub Release 正文由 CHANGELOG 提取，不能再依賴逐版本 RELEASE 檔案
   const workflow = readFile('.github/workflows/release.yml');
   assert(/release-notes\.js/.test(workflow), 'release workflow 未使用 scripts/release-notes.js');
-  assert(!/RELEASE_v/.test(workflow), 'release workflow 仍引用旧 RELEASE_v*.md');
+  assert(!/RELEASE_v/.test(workflow), 'release workflow 仍引用舊 RELEASE_v*.md');
   const legacy = fs.readdirSync(ROOT).filter((name) => /^RELEASE_v.*\.md$/.test(name));
-  assertEqual(legacy.length, 0, `仍存在旧发布说明文件: ${legacy.join(', ')}`);
+  assertEqual(legacy.length, 0, `仍存在舊發布說明檔案: ${legacy.join(', ')}`);
 });
 
 // ============================================================================
-// 5. 独立性 & 回归
+// 5. 獨立性 & 回歸
 // ============================================================================
 
-console.log('\n[5/6] 独立性与回归');
+console.log('\n[5/6] 獨立性與回歸');
 
-check('本体核心文件不引用任何具体插件（插件化隔离）', () => {
+check('本體核心檔案不引用任何具體外掛（外掛化隔離）', () => {
   const coreFiles = [
     'src/main/main.js',
     'src/main/tray.js',
@@ -728,10 +728,10 @@ check('本体核心文件不引用任何具体插件（插件化隔离）', () =
     const content = readFile(file);
     if (/llm-chat|src\/plugins\/(?!plugin-manager)/.test(content)) offenders.push(file);
   }
-  assertEqual(offenders.length, 0, `以下文件引用了具体插件: ${offenders.join(', ')}`);
+  assertEqual(offenders.length, 0, `以下檔案引用了具體外掛: ${offenders.join(', ')}`);
 });
 
-check('本体只通过 plugin-manager 访问插件系统', () => {
+check('本體只透過 plugin-manager 存取外掛系統', () => {
   const files = [
     'src/main/main.js',
     'src/main/tray.js',
@@ -741,20 +741,20 @@ check('本体只通过 plugin-manager 访问插件系统', () => {
     'src/renderer/settings/settings.js'
   ];
   const offenders = files.filter((file) => !/plugin/i.test(readFile(file)));
-  assertEqual(offenders.length, 0, `以下文件未接入插件扩展点: ${offenders.join(', ')}`);
+  assertEqual(offenders.length, 0, `以下檔案未接入外掛擴充點: ${offenders.join(', ')}`);
 });
 
-check('「文件移入回收站」功能已彻底移除', () => {
+check('「檔案移入資源回收筒」功能已徹底移除', () => {
   const offenders = [];
-  const patterns = [/trash-items/, /trashItem/, /trashItems/, /confirmTrash/, /文件拖拽/, /移到回收站/, /\[DnD\]/];
+  const patterns = [/trash-items/, /trashItem/, /trashItems/, /confirmTrash/, /檔案拖曳/, /移到資源回收筒/, /\[DnD\]/];
   for (const file of listFiles(SRC, (f) => /\.(js|html|css)$/.test(f))) {
     const content = fs.readFileSync(file, 'utf8');
     if (patterns.some((re) => re.test(content))) offenders.push(path.relative(ROOT, file));
   }
-  assertEqual(offenders.length, 0, `仍残留回收站相关代码: ${offenders.join(', ')}`);
+  assertEqual(offenders.length, 0, `仍殘留資源回收筒相關程式碼: ${offenders.join(', ')}`);
 });
 
-check('LLM 对话能力已迁入插件目录', () => {
+check('LLM 對話能力已遷入外掛目錄', () => {
   const required = [
     'src/plugins/llm-chat/plugin.json',
     'src/plugins/llm-chat/main.js',
@@ -767,19 +767,19 @@ check('LLM 对话能力已迁入插件目录', () => {
     'src/plugins/llm-chat/renderer/chat.css'
   ];
   const missing = required.filter((rel) => !fs.existsSync(path.join(ROOT, rel)));
-  assertEqual(missing.length, 0, `缺少文件: ${missing.join(', ')}`);
-  // 旧的 chat 目录不应复活
-  assert(!fs.existsSync(path.join(SRC, 'renderer', 'chat')), '旧的 src/renderer/chat 不应存在');
-  assert(!fs.existsSync(path.join(SRC, 'shared', 'llm-client.js')), '旧的 src/shared/llm-client.js 不应存在');
+  assertEqual(missing.length, 0, `缺少檔案: ${missing.join(', ')}`);
+  // 舊的 chat 目錄不應復活
+  assert(!fs.existsSync(path.join(SRC, 'renderer', 'chat')), '舊的 src/renderer/chat 不應存在');
+  assert(!fs.existsSync(path.join(SRC, 'shared', 'llm-client.js')), '舊的 src/shared/llm-client.js 不應存在');
 });
 
-check('IPC 处理器与预加载脚本暴露的通道一一对应', () => {
-  // 本体通道由 ipc-handlers.js 注册；插件注册表通道由 plugin-manager.js 注册
+check('IPC 處理器與預載入腳本暴露的通道一一對應', () => {
+  // 本體通道由 ipc-handlers.js 註冊；外掛註冊表通道由 plugin-manager.js 註冊
   const declared = new Set();
   for (const file of ['src/main/ipc-handlers.js', 'src/plugins/plugin-manager.js']) {
     for (const m of readFile(file).matchAll(/ipcMain\.(?:handle|on)\(\s*(?:`([^`]+)`|'([^']+)')/g)) {
       if (m[1]) {
-        // 形如 `${CHANNEL_PREFIX}list` 的模板通道，还原成 plugins:list
+        // 形如 `${CHANNEL_PREFIX}list` 的模板通道，還原成 plugins:list
         declared.add(m[1].replace('${CHANNEL_PREFIX}', 'plugins:').replace('${PLUGIN_CHANNEL_PREFIX}', 'plugin:'));
       } else {
         declared.add(m[2]);
@@ -792,16 +792,16 @@ check('IPC 处理器与预加载脚本暴露的通道一一对应', () => {
     for (const m of readFile(file).matchAll(/ipcRenderer\.(?:invoke|send)\('([^']+)'/g)) used.add(m[1]);
   }
   const missing = [...used].filter((channel) => !declared.has(channel));
-  assertEqual(missing.length, 0, `预加载脚本调用了未注册的通道: ${missing.join(', ')}`);
+  assertEqual(missing.length, 0, `預載入腳本呼叫了未註冊的通道: ${missing.join(', ')}`);
 });
 
 // ============================================================================
-// 6. 结构一致性
+// 6. 結構一致性
 // ============================================================================
 
-console.log('\n[6/6] 结构一致性');
+console.log('\n[6/6] 結構一致性');
 
-check('插件清单与宿主校验规则一致', () => {
+check('外掛清單與宿主校驗規則一致', () => {
   for (const dir of fs.readdirSync(SRC, { withFileTypes: true })) {
     if (!dir.isDirectory() || dir.name !== 'plugins') continue;
     const pluginsRoot = path.join(SRC, 'plugins');
@@ -810,7 +810,7 @@ check('插件清单与宿主校验规则一致', () => {
       const manifestPath = path.join(pluginsRoot, entry.name, 'plugin.json');
       if (!fs.existsSync(manifestPath)) continue;
       const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-      assertEqual(manifest.id, entry.name, `${entry.name}/plugin.json 的 id 建议与目录名一致`);
+      assertEqual(manifest.id, entry.name, `${entry.name}/plugin.json 的 id 建議與目錄名一致`);
       for (const key of ['name', 'version', 'description']) {
         assert(manifest[key], `${entry.name}/plugin.json 缺少 ${key}`);
       }
@@ -818,7 +818,17 @@ check('插件清单与宿主校验规则一致', () => {
   }
 });
 
-check('渲染进程页面的资源引用存在', () => {
+check('動畫檔名維持簡體供比對，介面顯示為繁體', () => {
+  const { toAnimationDisplayName } = require('../src/renderer/settings/animation-names');
+  assertEqual(toAnimationDisplayName('点击回应-傲娇生气.webm'), '點擊回應-傲嬌生氣.webm', '逐字轉換');
+  assertEqual(toAnimationDisplayName('被鼠标拖拽悬空反馈.webm'), '被滑鼠拖曳懸空回饋.webm', '詞語轉換');
+  const dragFile = '被鼠标拖拽悬空反馈.webm';
+  assert(fs.existsSync(path.join(ROOT, 'assets/animations/click', dragFile)), '缺少拖曳動畫素材');
+  assert(readFile('src/renderer/pet/pet.js').includes('/被鼠标拖拽|拖拽悬空/i'), '拖曳動畫的檔名比對應維持簡體');
+  assert(readFile('src/main/ipc-handlers.js').includes('/点击回应|被吓|被鼠标|拖拽|'), '點擊反應的檔名比對應維持簡體');
+});
+
+check('渲染行程頁面的資源引用存在', () => {
   const pages = listFiles(SRC, (f) => f.endsWith('.html'));
   const problems = [];
   for (const page of pages) {
@@ -831,8 +841,8 @@ check('渲染进程页面的资源引用存在', () => {
   assertEqual(problems.length, 0, `引用缺失: ${problems.join(', ')}`);
 });
 
-check('渲染进程 getElementById 的 id 都真实存在', () => {
-  // JS 与页面一一对应；动态创建的节点（canvas / 流式气泡）单独放行
+check('渲染行程 getElementById 的 id 都真實存在', () => {
+  // JS 與頁面一一對應；動態建立的節點（canvas / 串流氣泡）單獨放行
   const DYNAMIC_IDS = new Set(['placeholder-canvas', 'streaming-message']);
   const pairs = [
     ['src/renderer/pet/pet.js', 'src/renderer/pet/pet.html'],
@@ -856,44 +866,44 @@ check('渲染进程 getElementById 的 id 都真实存在', () => {
   assertEqual(problems.length, 0, `引用了不存在的元素: ${problems.join(', ')}`);
 });
 
-check('插件声明的设置项与插件代码使用的一致', () => {
+check('外掛宣告的設定項與外掛程式碼使用的一致', () => {
   const manifest = JSON.parse(readFile('src/plugins/llm-chat/plugin.json'));
   const declared = new Set(manifest.contributes.settings.fields.map((f) => f.key));
   const code = readFile('src/plugins/llm-chat/main.js');
   const used = new Set([...code.matchAll(/merged\.([A-Za-z0-9_]+)/g)].map((m) => m[1]));
 
   const missing = [...used].filter((key) => !declared.has(key));
-  assertEqual(missing.length, 0, `代码使用但未声明的设置项: ${missing.join(', ')}`);
+  assertEqual(missing.length, 0, `程式碼使用但未宣告的設定項: ${missing.join(', ')}`);
   const unused = [...declared].filter((key) => !used.has(key));
-  assertEqual(unused.length, 0, `已声明但代码未使用的设置项: ${unused.join(', ')}`);
+  assertEqual(unused.length, 0, `已宣告但程式碼未使用的設定項: ${unused.join(', ')}`);
 });
 
-check('用户可见文案中不出现「回收站」', () => {
+check('使用者可見文案中不出現「資源回收筒」', () => {
   const files = [
     ...listFiles(SRC, (f) => /\.(js|html|json)$/.test(f)),
     path.join(ROOT, 'package.json')
   ];
-  const offenders = files.filter((file) => fs.readFileSync(file, 'utf8').includes('回收站'));
-  assertEqual(offenders.length, 0, `仍有文案提到回收站: ${offenders.map((f) => path.relative(ROOT, f)).join(', ')}`);
+  const offenders = files.filter((file) => fs.readFileSync(file, 'utf8').includes('資源回收筒'));
+  assertEqual(offenders.length, 0, `仍有文案提到資源回收筒: ${offenders.map((f) => path.relative(ROOT, f)).join(', ')}`);
 });
 
 try {
   fs.rmSync(CHECK_TMP, { recursive: true, force: true });
-} catch (e) { /* 临时目录清理失败不影响结果 */ }
+} catch (e) { /* 臨時目錄清理失敗不影響結果 */ }
 
 }
 
 // ============================================================================
-// 结果
+// 結果
 // ============================================================================
 
 main().then(() => {
 console.log(`\n${'─'.repeat(60)}`);
 if (failures.length === 0) {
-  console.log(`✅ 自检通过：${passed} 项全部通过`);
+  console.log(`✅ 自檢通過：${passed} 項全部通過`);
   process.exit(0);
 } else {
-  console.log(`❌ 自检失败：${passed} 项通过，${failures.length} 项失败`);
+  console.log(`❌ 自檢失敗：${passed} 項通過，${failures.length} 項失敗`);
   for (const f of failures) console.log(`   - ${f.name}: ${f.error}`);
   process.exit(1);
 }

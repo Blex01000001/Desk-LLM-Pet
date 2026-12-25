@@ -1,22 +1,22 @@
 /**
- * 插件宿主（主进程）
+ * 外掛宿主（主行程）
  * ============================================================================
- * 目标：
- *   1. 把「可扩展功能」与本体彻底解耦，插件出错/缺失都不影响本体；
- *   2. 插件可以来自内置目录（src/plugins，只读），也可以从用户数据目录安装
- *      （userData/plugins，可写），支持启用/禁用、热重载；
- *   3. 为插件预留统一接口：菜单项、设置页表单、命名空间化 IPC、独立存储与窗口。
+ * 目標：
+ *   1. 把「可擴充功能」與本體徹底解耦，外掛出錯/缺失都不影響本體；
+ *   2. 外掛可以來自內建目錄（src/plugins，唯讀），也可以從使用者資料目錄安裝
+ *      （userData/plugins，可寫），支援啟用/停用、熱重載；
+ *   3. 為外掛預留統一介面：選單項、設定頁表單、命名空間化 IPC、獨立儲存與視窗。
  *
- * 一个插件就是一个目录：
- *   plugin.json   清单（必需）
- *   main.js       主进程入口，导出 { activate(ctx), deactivate?(ctx) }
- *   preload.js    渲染进程桥（可选，由清单的 preload 字段声明）
- *   renderer/*    插件自己的页面（可选）
+ * 一個外掛就是一個目錄：
+ *   plugin.json   清單（必需）
+ *   main.js       主行程入口，匯出 { activate(ctx), deactivate?(ctx) }
+ *   preload.js    渲染行程橋（可選，由清單的 preload 欄位宣告）
+ *   renderer/*    外掛自己的頁面（可選）
  *
- * 详细接口说明见 docs/plugins/development.md。
+ * 詳細介面說明見 docs/plugins/development.md。
  *
- * 本模块不直接 require('electron')，所有 Electron 能力由外部注入，
- * 因此可以脱离 GUI 单独做自检（见 scripts/self-check.js）。
+ * 本模組不直接 require('electron')，所有 Electron 能力由外部注入，
+ * 因此可以脫離 GUI 單獨做自檢（見 scripts/self-check.js）。
  */
 
 const fs = require('fs');
@@ -34,33 +34,33 @@ const {
   compareVersions
 } = require('./manifest');
 
-// 安装器依赖 adm-zip；缺失时只影响「安装/扫描」功能，不影响已有插件加载
+// 安裝器依賴 adm-zip；缺失時只影響「安裝/掃描」功能，不影響已有外掛載入
 let installer = null;
 try {
   installer = require('./plugin-installer');
 } catch (e) {
-  console.warn('⚠️ 插件安装器加载失败（安装功能不可用，已有插件不受影响）:', e.message);
+  console.warn('⚠️ 外掛安裝器載入失敗（安裝功能不可用，已有外掛不受影響）:', e.message);
 }
 
-/** 内置插件根目录（本文件所在目录） */
+/** 內建外掛根目錄（本檔案所在目錄） */
 const PLUGINS_DIR = __dirname;
-/** 宿主对渲染进程暴露的注册表通道前缀 */
+/** 宿主對渲染行程暴露的註冊表通道前綴 */
 const CHANNEL_PREFIX = 'plugins:';
-/** 插件自有 IPC 的通道前缀（完整形如 plugin:<id>:<channel>） */
+/** 外掛自有 IPC 的通道前綴（完整形如 plugin:<id>:<channel>） */
 const PLUGIN_CHANNEL_PREFIX = 'plugin:';
 
 let currentHost = null;
 
 /**
- * 默认的存储工厂：数据落在 <userData>/<name>.json
- * 可注入替换（自检脚本用内存实现），避免在非 Electron 环境加载 electron-store。
+ * 預設的儲存工廠：資料落在 <userData>/<name>.json
+ * 可注入替換（自檢腳本用記憶體實現），避免在非 Electron 環境載入 electron-store。
  */
 function defaultStoreFactory({ name, cwd, defaults }) {
   const Store = require('electron-store');
   return new Store({ name, cwd, defaults });
 }
 
-/** 极简内存 store，作为 electron-store 不可用时的兜底 */
+/** 極簡記憶體 store，作為 electron-store 不可用時的兜底 */
 function createFallbackStore(defaults = {}) {
   const data = JSON.parse(JSON.stringify(defaults));
   return {
@@ -91,7 +91,7 @@ function copyDirMerge(source, target) {
   }
 }
 
-/** 清除某个目录下所有 require 缓存（插件升级/卸载后重新加载新代码） */
+/** 清除某個目錄下所有 require 快取（外掛升級/解除安裝後重新載入新程式碼） */
 function purgeRequireCache(dir) {
   const root = path.resolve(dir);
   for (const key of Object.keys(require.cache)) {
@@ -102,7 +102,7 @@ function purgeRequireCache(dir) {
 }
 
 // ============================================================================
-// 插件宿主
+// 外掛宿主
 // ============================================================================
 
 function createPluginManager(options = {}) {
@@ -114,36 +114,36 @@ function createPluginManager(options = {}) {
   const onPluginsChanged = typeof options.onPluginsChanged === 'function' ? options.onPluginsChanged : null;
 
   if (!ipcMain || typeof ipcMain.handle !== 'function') {
-    throw new Error('插件宿主需要 electron.ipcMain');
+    throw new Error('外掛宿主需要 electron.ipcMain');
   }
 
   function userDataDir() {
     try {
       if (app && typeof app.getPath === 'function') return app.getPath('userData');
-    } catch (e) { /* 回退到临时目录 */ }
+    } catch (e) { /* 回退到臨時目錄 */ }
     return path.join(os.tmpdir(), 'deskllmpet-plugins');
   }
 
-  /** 内置插件目录（只读） */
+  /** 內建外掛目錄（唯讀） */
   const builtinPluginsDir = path.resolve(options.builtinPluginsDir || options.pluginsDir || PLUGINS_DIR);
-  /** 用户插件目录（可写，userData/plugins） */
+  /** 使用者外掛目錄（可寫，userData/plugins） */
   const userPluginsDir = path.resolve(options.userPluginsDir || path.join(userDataDir(), 'plugins'));
-  /** 插件数据目录（userData/plugin-data，和代码目录分开，避免和旧版本数据混淆） */
+  /** 外掛資料目錄（userData/plugin-data，和程式碼目錄分開，避免和舊版本資料混淆） */
   const pluginDataDir = path.resolve(options.dataDir || path.join(userDataDir(), 'plugin-data'));
 
-  /** id -> 插件记录（仅已加载的插件） */
+  /** id -> 外掛記錄（僅已載入的外掛） */
   const records = new Map();
-  /** id -> 目录项（含禁用/失败/未加载） */
+  /** id -> 目錄項（含停用/失敗/未載入） */
   const catalog = new Map();
-  /** 加载报告（用于日志 / 自检 / 设置页） */
+  /** 載入報告（用於日誌 / 自檢 / 設定頁） */
   const reports = [];
-  /** 发现阶段的错误（重复 id 等） */
+  /** 發現階段的錯誤（重複 id 等） */
   let discoveryErrors = [];
   let registryRegistered = false;
   let initialLoad = null;
   let loaded = false;
 
-  /** 状态存储（disabled / installed） */
+  /** 狀態儲存（disabled / installed） */
   let stateStore = null;
   function getStateStore() {
     if (stateStore) return stateStore;
@@ -154,7 +154,7 @@ function createPluginManager(options = {}) {
         defaults: { version: 1, disabled: [], installed: {} }
       });
     } catch (e) {
-      log.warn('⚠️ 插件状态存储不可用，使用内存兜底:', e.message);
+      log.warn('⚠️ 外掛狀態儲存不可用，使用記憶體兜底:', e.message);
       stateStore = createFallbackStore({ version: 1, disabled: [], installed: {} });
     }
     return stateStore;
@@ -195,7 +195,7 @@ function createPluginManager(options = {}) {
       getStateStore().set('disabled', [...disabled].sort());
       getStateStore().set('installed', installed);
     } catch (e) {
-      log.warn('⚠️ 保存插件状态失败:', e.message);
+      log.warn('⚠️ 儲存外掛狀態失敗:', e.message);
     }
   }
 
@@ -203,14 +203,14 @@ function createPluginManager(options = {}) {
     return path.join(pluginDataDir, id);
   }
 
-  const tag = (id) => `[插件:${id}]`;
+  const tag = (id) => `[外掛:${id}]`;
 
-  // ---------- 旧数据迁移 ----------
+  // ---------- 舊資料遷移 ----------
 
   /**
-   * 旧版本把插件数据放在 userData/plugins/<id>/，新版本放在 userData/plugin-data/<id>/。
-   * 这里只迁移「没有 plugin.json、没有 .js 文件、含 settings.json/data.json 等」的数据目录，
-   * 避免误伤用户手动放入的插件代码。
+   * 舊版本把外掛資料放在 userData/plugins/<id>/，新版本放在 userData/plugin-data/<id>/。
+   * 這裡只遷移「沒有 plugin.json、沒有 .js 檔案、含 settings.json/data.json 等」的資料目錄，
+   * 避免誤傷使用者手動放入的外掛程式碼。
    */
   function migrateLegacyData() {
     if (!ensureDir(userPluginsDir)) return;
@@ -240,14 +240,14 @@ function createPluginManager(options = {}) {
           copyDirMerge(legacyDir, target);
           fs.rmSync(legacyDir, { recursive: true, force: true });
         }
-        log.log(`[插件] 已迁移旧数据目录: ${entry.name} -> plugin-data/`);
+        log.log(`[外掛] 已遷移舊資料目錄: ${entry.name} -> plugin-data/`);
       } catch (e) {
-        log.warn(`[插件] 旧数据迁移失败（保留原目录）[${entry.name}]:`, e.message);
+        log.warn(`[外掛] 舊資料遷移失敗（保留原目錄）[${entry.name}]:`, e.message);
       }
     }
   }
 
-  // ---------- 内置插件 id ----------
+  // ---------- 內建外掛 id ----------
 
   function collectBuiltinIds() {
     const ids = new Set();
@@ -270,7 +270,7 @@ function createPluginManager(options = {}) {
     return ids;
   }
 
-  // ---------- 发现 ----------
+  // ---------- 發現 ----------
 
   function discoverCatalog() {
     catalog.clear();
@@ -282,7 +282,7 @@ function createPluginManager(options = {}) {
       try {
         entries = fs.readdirSync(root, { withFileTypes: true });
       } catch (e) {
-        if (origin === 'builtin') log.warn('[插件] 无法读取内置插件目录:', e.message);
+        if (origin === 'builtin') log.warn('[外掛] 無法讀取內建外掛目錄:', e.message);
         return;
       }
 
@@ -318,7 +318,7 @@ function createPluginManager(options = {}) {
             name: manifest ? manifest.name : id,
             status: 'error',
             origin,
-            error: 'id 重复（内置插件优先）'
+            error: 'id 重複（內建外掛優先）'
           });
           continue;
         }
@@ -341,7 +341,7 @@ function createPluginManager(options = {}) {
     scanRoot(userPluginsDir, 'user');
   }
 
-  /** 同步状态：手动放入的插件补登记；目录已删的旧状态清掉 */
+  /** 同步狀態：手動放入的外掛補登記；目錄已刪的舊狀態清掉 */
   function reconcileState() {
     const disabled = readDisabled();
     const installed = readInstalled();
@@ -376,7 +376,7 @@ function createPluginManager(options = {}) {
     if (changed) writeState(disabled, installed);
   }
 
-  // ---------- 校验 / 上下文 ----------
+  // ---------- 校驗 / 上下文 ----------
 
   function buildRecord(entry) {
     const { id, dir, manifest, origin } = entry;
@@ -417,7 +417,7 @@ function createPluginManager(options = {}) {
     const fields = sanitizeFields(settingsManifest.fields);
 
     const channelOf = (channel) => {
-      if (typeof channel !== 'string' || !channel.trim()) throw new Error('IPC channel 必须是非空字符串');
+      if (typeof channel !== 'string' || !channel.trim()) throw new Error('IPC channel 必須是非空字串');
       return `${PLUGIN_CHANNEL_PREFIX}${id}:${channel.trim()}`;
     };
 
@@ -466,7 +466,7 @@ function createPluginManager(options = {}) {
         record.store.set('settings', next);
       }
       for (const listener of [...record.settingsListeners]) {
-        try { listener(next); } catch (e) { log.warn(tag(id), '设置变更回调异常:', e.message); }
+        try { listener(next); } catch (e) { log.warn(tag(id), '設定變更回呼異常:', e.message); }
       }
       return next;
     }
@@ -488,7 +488,7 @@ function createPluginManager(options = {}) {
       record.windows.add(win);
       win.on('closed', () => record.windows.delete(win));
 
-      // 安全兜底：插件窗口只允许停留在自己的插件目录内，外链交给系统浏览器
+      // 安全兜底：外掛視窗只允許停留在自己的外掛目錄內，外鏈交給系統瀏覽器
       const pluginUrlPrefix = pathToFileURL(dir).href.replace(/\/?$/, '/');
       try {
         win.webContents.on('will-navigate', (event, url) => {
@@ -524,14 +524,14 @@ function createPluginManager(options = {}) {
 
       ipc: {
         handle(channel, handler) {
-          if (typeof handler !== 'function') throw new Error('ipc.handle 需要函数');
+          if (typeof handler !== 'function') throw new Error('ipc.handle 需要函式');
           const full = channelOf(channel);
           ipcMain.handle(full, handler);
           record.channels.add(full);
           return full;
         },
         on(channel, handler) {
-          if (typeof handler !== 'function') throw new Error('ipc.on 需要函数');
+          if (typeof handler !== 'function') throw new Error('ipc.on 需要函式');
           const full = channelOf(channel);
           ipcMain.on(full, handler);
           record.channels.add(full);
@@ -544,12 +544,12 @@ function createPluginManager(options = {}) {
               if (!win.isDestroyed() && win.webContents && !win.webContents.isDestroyed()) {
                 win.webContents.send(full, payload);
               }
-            } catch (e) { /* 忽略单个窗口的异常 */ }
+            } catch (e) { /* 忽略單個視窗的異常 */ }
           }
         }
       },
 
-      /** 插件专属存储（数据隔离在 <userData>/plugin-data/<id>/） */
+      /** 外掛專屬儲存（資料隔離在 <userData>/plugin-data/<id>/） */
       createStore(name, defaults) {
         const safeName = String(name || 'data').replace(/[^a-z0-9._-]/gi, '_') || 'data';
         return storeFactory({
@@ -562,13 +562,13 @@ function createPluginManager(options = {}) {
       createWindow,
       settings: { get: getSettings, set: setSettings },
 
-      /** 菜单项被点击时回调 (command, payload) */
+      /** 選單項被點擊時回呼 (command, payload) */
       onCommand(fn) { if (typeof fn === 'function') record.commandHandlers.push(fn); },
-      /** 设置页动作按钮被点击时回调 (actionId, values)，可返回 { message } */
+      /** 設定頁動作按鈕被點擊時回呼 (actionId, values)，可返回 { message } */
       onSettingsAction(fn) { if (typeof fn === 'function') record.settingsActions.push(fn); },
-      /** 设置被保存后回调 (values) */
+      /** 設定被儲存後回呼 (values) */
       onSettingsChanged(fn) { if (typeof fn === 'function') record.settingsListeners.push(fn); },
-      /** 插件卸载时回调 */
+      /** 外掛解除安裝時回呼 */
       onDeactivate(fn) { if (typeof fn === 'function') record.deactivateHandlers.push(fn); },
 
       host: {
@@ -594,17 +594,17 @@ function createPluginManager(options = {}) {
     return ctx;
   }
 
-  // ---------- 生命周期 ----------
+  // ---------- 生命週期 ----------
 
   function disposeRecord(record) {
     record.active = false;
     for (const handler of [...record.deactivateHandlers].reverse()) {
-      try { handler(); } catch (e) { log.warn(tag(record.id), '卸载回调异常:', e.message); }
+      try { handler(); } catch (e) { log.warn(tag(record.id), '解除安裝回呼異常:', e.message); }
     }
     record.deactivateHandlers = [];
 
     for (const channel of record.channels) {
-      try { ipcMain.removeHandler(channel); } catch (e) { /* 非 handle 通道会抛错，忽略 */ }
+      try { ipcMain.removeHandler(channel); } catch (e) { /* 非 handle 通道會拋錯，忽略 */ }
       try { if (typeof ipcMain.removeAllListeners === 'function') ipcMain.removeAllListeners(channel); } catch (e) { /* 忽略 */ }
     }
     record.channels.clear();
@@ -623,7 +623,7 @@ function createPluginManager(options = {}) {
         await record.module.deactivate(record.ctx);
       }
     } catch (e) {
-      log.warn(tag(record.id), 'deactivate 异常:', e.message);
+      log.warn(tag(record.id), 'deactivate 異常:', e.message);
     }
     try { disposeRecord(record); } catch (e) { /* 忽略 */ }
     records.delete(record.id);
@@ -653,10 +653,10 @@ function createPluginManager(options = {}) {
           builtinIds: [...collectBuiltinIds()]
         });
         if (scan.installed.length || scan.failed.length) {
-          log.log(`[插件] 自动扫描：安装 ${scan.installed.length} 个，失败 ${scan.failed.length} 个`);
+          log.log(`[外掛] 自動掃描：安裝 ${scan.installed.length} 個，失敗 ${scan.failed.length} 個`);
         }
       } catch (e) {
-        log.warn('[插件] 扫描插件目录失败:', e.message);
+        log.warn('[外掛] 掃描外掛目錄失敗:', e.message);
       }
     }
 
@@ -698,7 +698,7 @@ function createPluginManager(options = {}) {
           version: manifest.version,
           origin: entry.origin,
           status: 'disabled',
-          error: locked ? '插件清单中 enabled=false（作者禁用）' : ''
+          error: locked ? '外掛清單中 enabled=false（作者停用）' : ''
         });
         continue;
       }
@@ -708,9 +708,9 @@ function createPluginManager(options = {}) {
         const mod = require(record.mainPath);
         record.module = mod;
         const activate = typeof mod === 'function' ? mod : mod && mod.activate;
-        if (typeof activate !== 'function') throw new Error('入口文件必须导出 activate(ctx)');
+        if (typeof activate !== 'function') throw new Error('入口檔案必須匯出 activate(ctx)');
 
-        // 先登记，插件在 activate 期间即可使用宿主 API
+        // 先登記，外掛在 activate 期間即可使用宿主 API
         records.set(id, record);
         await activate(record.ctx);
         record.active = true;
@@ -723,7 +723,7 @@ function createPluginManager(options = {}) {
           origin: entry.origin,
           status: 'active'
         });
-        log.log(`✅ 插件已加载: ${manifest.name} v${manifest.version} (${id}, ${entry.origin})`);
+        log.log(`✅ 外掛已載入: ${manifest.name} v${manifest.version} (${id}, ${entry.origin})`);
       } catch (e) {
         const record = records.get(id);
         if (record) {
@@ -741,21 +741,21 @@ function createPluginManager(options = {}) {
           status: 'error',
           error: e.message
         });
-        log.warn(`⚠️ 插件加载失败 [${id}]: ${e.message}（已跳过，不影响本体功能）`);
+        log.warn(`⚠️ 外掛載入失敗 [${id}]: ${e.message}（已跳過，不影響本體功能）`);
       }
     }
 
     loaded = true;
     broadcastChanged('reload');
     if (onPluginsChanged) {
-      try { onPluginsChanged(); } catch (e) { log.warn('插件变更回调异常:', e.message); }
+      try { onPluginsChanged(); } catch (e) { log.warn('外掛變更回呼異常:', e.message); }
     }
     return { reports: [...reports], scan };
   }
 
   let reloadQueue = Promise.resolve();
 
-  /** 强制重新扫描并加载全部插件；串行执行，避免并发重载 */
+  /** 強制重新掃描並載入全部外掛；依序執行，避免並行重新載入 */
   function reloadAll() {
     const run = reloadQueue.then(async () => {
       await deactivateAll();
@@ -775,13 +775,13 @@ function createPluginManager(options = {}) {
     initialLoad = reloadAll()
       .then((result) => result.reports)
       .catch((e) => {
-        log.warn('⚠️ 插件系统初始化失败（本体功能不受影响）:', e.message);
+        log.warn('⚠️ 外掛系統初始化失敗（本體功能不受影響）:', e.message);
         return [...reports];
       });
     return initialLoad;
   }
 
-  // ---------- 对外查询 ----------
+  // ---------- 對外查詢 ----------
 
   function collectMenu(kind) {
     const out = [];
@@ -853,22 +853,22 @@ function createPluginManager(options = {}) {
     }
     return list.sort((a, b) => {
       if (a.origin !== b.origin) return a.origin === 'builtin' ? -1 : 1;
-      return a.name.localeCompare(b.name, 'zh-Hans-CN');
+      return a.name.localeCompare(b.name, 'zh-Hant-TW');
     });
   }
 
   async function runCommand(pluginId, command, payload) {
     const record = records.get(String(pluginId || ''));
-    if (!record) return { success: false, error: `插件 ${pluginId} 未加载` };
-    if (!record.active) return { success: false, error: `插件 ${pluginId} 未启用` };
-    if (!record.commandHandlers.length) return { success: false, error: `插件 ${pluginId} 未注册命令处理器` };
+    if (!record) return { success: false, error: `外掛 ${pluginId} 未載入` };
+    if (!record.active) return { success: false, error: `外掛 ${pluginId} 未啟用` };
+    if (!record.commandHandlers.length) return { success: false, error: `外掛 ${pluginId} 未註冊命令處理器` };
     try {
       for (const handler of record.commandHandlers) {
         await handler(String(command || ''), payload && typeof payload === 'object' ? payload : {});
       }
       return { success: true };
     } catch (e) {
-      log.warn(tag(record.id), `命令 ${command} 执行失败:`, e.message);
+      log.warn(tag(record.id), `命令 ${command} 執行失敗:`, e.message);
       return { success: false, error: e.message };
     }
   }
@@ -881,7 +881,7 @@ function createPluginManager(options = {}) {
 
   function setPluginSettings(pluginId, values) {
     const record = records.get(String(pluginId || ''));
-    if (!record || !record.active) return { success: false, error: `插件 ${pluginId} 未加载` };
+    if (!record || !record.active) return { success: false, error: `外掛 ${pluginId} 未載入` };
     try {
       return { success: true, values: record.ctx.settings.set(values) };
     } catch (e) {
@@ -891,15 +891,15 @@ function createPluginManager(options = {}) {
 
   async function runSettingsAction(pluginId, actionId, values) {
     const record = records.get(String(pluginId || ''));
-    if (!record || !record.active) return { success: false, error: `插件 ${pluginId} 未加载` };
+    if (!record || !record.active) return { success: false, error: `外掛 ${pluginId} 未載入` };
 
     const settings = (record.manifest.contributes || {}).settings || {};
     const declared = sanitizeActions(settings.actions);
     if (!declared.some((a) => a.id === actionId)) {
-      return { success: false, error: `未声明的设置动作: ${actionId}` };
+      return { success: false, error: `未宣告的設定動作: ${actionId}` };
     }
     if (!record.settingsActions.length) {
-      return { success: false, error: `插件 ${pluginId} 未注册设置动作处理器` };
+      return { success: false, error: `外掛 ${pluginId} 未註冊設定動作處理器` };
     }
     try {
       for (const handler of record.settingsActions) {
@@ -915,7 +915,7 @@ function createPluginManager(options = {}) {
     }
   }
 
-  // ---------- 安装 / 卸载 / 启用 ----------
+  // ---------- 安裝 / 解除安裝 / 啟用 ----------
 
   function errorResult(e) {
     return {
@@ -934,7 +934,7 @@ function createPluginManager(options = {}) {
 
   function inspectForUi(packagePath) {
     if (!installer) {
-      return { ok: false, code: 'INSTALLER_UNAVAILABLE', error: '插件安装组件不可用（缺少 adm-zip）' };
+      return { ok: false, code: 'INSTALLER_UNAVAILABLE', error: '外掛安裝元件不可用（缺少 adm-zip）' };
     }
     try {
       const inspection = installer.inspectPackage(packagePath);
@@ -953,18 +953,18 @@ function createPluginManager(options = {}) {
   }
 
   async function installFromPackage(packagePath, options = {}) {
-    if (!installer) return { success: false, code: 'INSTALLER_UNAVAILABLE', error: '插件安装组件不可用（缺少 adm-zip）' };
+    if (!installer) return { success: false, code: 'INSTALLER_UNAVAILABLE', error: '外掛安裝元件不可用（缺少 adm-zip）' };
     const overwrite = options.overwrite === true;
     const inspection = inspectForUi(packagePath);
     if (!inspection.ok) return { success: false, code: inspection.code, error: inspection.error };
     if (inspection.conflict) {
-      return { success: false, code: 'ID_CONFLICT', error: `插件 id 与内置插件冲突: ${inspection.manifest.id}` };
+      return { success: false, code: 'ID_CONFLICT', error: `外掛 id 與內建外掛衝突: ${inspection.manifest.id}` };
     }
     if (inspection.installed && !overwrite) {
       return {
         success: false,
         code: 'ALREADY_INSTALLED',
-        error: `已安装 v${inspection.installed.version}，请确认覆盖`,
+        error: `已安裝 v${inspection.installed.version}，請確認覆蓋`,
         installed: inspection.installed
       };
     }
@@ -1008,11 +1008,11 @@ function createPluginManager(options = {}) {
   }
 
   async function uninstallPlugin(id, options = {}) {
-    if (!installer) return { success: false, code: 'INSTALLER_UNAVAILABLE', error: '插件安装组件不可用（缺少 adm-zip）' };
+    if (!installer) return { success: false, code: 'INSTALLER_UNAVAILABLE', error: '外掛安裝元件不可用（缺少 adm-zip）' };
     const entry = catalog.get(String(id || ''));
-    if (!entry) return { success: false, code: 'NOT_FOUND', error: `插件 ${id} 不存在` };
+    if (!entry) return { success: false, code: 'NOT_FOUND', error: `外掛 ${id} 不存在` };
     if (entry.origin === 'builtin') {
-      return { success: false, code: 'BUILTIN_READONLY', error: '内置插件不能卸载，只能禁用' };
+      return { success: false, code: 'BUILTIN_READONLY', error: '內建外掛不能解除安裝，只能停用' };
     }
 
     await deactivatePlugin(entry.id);
@@ -1040,9 +1040,9 @@ function createPluginManager(options = {}) {
 
   async function setPluginEnabled(id, enabled) {
     const entry = catalog.get(String(id || ''));
-    if (!entry) return { success: false, code: 'NOT_FOUND', error: `插件 ${id} 不存在` };
+    if (!entry) return { success: false, code: 'NOT_FOUND', error: `外掛 ${id} 不存在` };
     if (enabled === true && entry.locked) {
-      return { success: false, code: 'LOCKED', error: '该插件在 plugin.json 中被作者禁用，不能在应用内开启' };
+      return { success: false, code: 'LOCKED', error: '該外掛在 plugin.json 中被作者停用，不能在應用內開啟' };
     }
 
     const disabled = readDisabled();
@@ -1057,14 +1057,14 @@ function createPluginManager(options = {}) {
 
   async function pickPluginPackage() {
     if (!dialog || typeof dialog.showOpenDialog !== 'function') {
-      return { canceled: true, error: '文件选择对话框不可用' };
+      return { canceled: true, error: '檔案選擇對話方塊不可用' };
     }
     const openOptions = {
-      title: '选择 DeskLLMPet 插件包',
+      title: '選擇 DeskLLMPet 外掛包',
       properties: ['openFile'],
       filters: [
-        { name: 'DeskLLMPet 插件包', extensions: ['dlmpet', 'zip'] },
-        { name: '所有文件', extensions: ['*'] }
+        { name: 'DeskLLMPet 外掛包', extensions: ['dlmpet', 'zip'] },
+        { name: '所有檔案', extensions: ['*'] }
       ]
     };
     try {
@@ -1087,7 +1087,7 @@ function createPluginManager(options = {}) {
     ensureDir(userPluginsDir);
     try {
       if (!shell || typeof shell.openPath !== 'function') {
-        return { success: false, path: userPluginsDir, error: '当前环境不支持打开目录' };
+        return { success: false, path: userPluginsDir, error: '當前環境不支援開啟目錄' };
       }
       const error = await shell.openPath(userPluginsDir);
       return error ? { success: false, path: userPluginsDir, error } : { success: true, path: userPluginsDir };
@@ -1098,10 +1098,10 @@ function createPluginManager(options = {}) {
 
   async function openPluginDir(id) {
     const entry = catalog.get(String(id || ''));
-    if (!entry) return { success: false, error: `插件 ${id} 不存在` };
-    if (entry.origin === 'builtin') return { success: false, error: '内置插件位于应用安装目录，不能在文件管理器中打开' };
+    if (!entry) return { success: false, error: `外掛 ${id} 不存在` };
+    if (entry.origin === 'builtin') return { success: false, error: '內建外掛位於應用安裝目錄，不能在檔案管理器中開啟' };
     try {
-      if (!shell || typeof shell.openPath !== 'function') return { success: false, error: '当前环境不支持打开目录' };
+      if (!shell || typeof shell.openPath !== 'function') return { success: false, error: '當前環境不支援開啟目錄' };
       const error = await shell.openPath(entry.dir);
       return error ? { success: false, error } : { success: true };
     } catch (e) {
@@ -1117,7 +1117,7 @@ function createPluginManager(options = {}) {
     };
   }
 
-  // ---------- 宿主注册表 IPC ----------
+  // ---------- 宿主註冊表 IPC ----------
 
   function broadcastChanged(reason = 'change') {
     if (!BrowserWindow || typeof BrowserWindow.getAllWindows !== 'function') return;
@@ -1128,7 +1128,7 @@ function createPluginManager(options = {}) {
     }
   }
 
-  /** 管理操作只允许设置窗口调用（防御性检查） */
+  /** 管理操作只允許設定視窗呼叫（防禦性檢查） */
   function isSettingsSender(event) {
     try {
       const sender = event && event.sender;
@@ -1140,14 +1140,14 @@ function createPluginManager(options = {}) {
   }
 
   function requireSettings(event) {
-    if (!isSettingsSender(event)) throw new Error('该操作只允许在设置窗口执行');
+    if (!isSettingsSender(event)) throw new Error('該操作只允許在設定視窗執行');
   }
 
   function registerRegistryIpc() {
     if (registryRegistered) return;
     registryRegistered = true;
 
-    // 命名空间统一为 plugins:*，与插件自身的 plugin:<id>:* 区分，避免撞车
+    // 命名空間統一為 plugins:*，與外掛自身的 plugin:<id>:* 區分，避免撞車
     ipcMain.handle(`${CHANNEL_PREFIX}list`, () => listPlugins());
     ipcMain.handle(`${CHANNEL_PREFIX}get-paths`, () => getPluginPaths());
     ipcMain.handle(`${CHANNEL_PREFIX}get-pet-menu`, () => collectMenu('petMenu'));
@@ -1160,7 +1160,7 @@ function createPluginManager(options = {}) {
     ipcMain.handle(`${CHANNEL_PREFIX}run-command`, (event, pluginId, command, payload) =>
       runCommand(pluginId, command, payload));
 
-    // 插件管理（仅设置窗口）
+    // 外掛管理（僅設定視窗）
     ipcMain.handle(`${CHANNEL_PREFIX}pick-package`, (event) => {
       requireSettings(event);
       return pickPluginPackage();
@@ -1226,7 +1226,7 @@ function createPluginManager(options = {}) {
 }
 
 /**
- * 初始化全局插件宿主（幂等）
+ * 初始化全域外掛宿主（冪等）
  * @param {{electron: Object, logger?: Object, builtinPluginsDir?: string, pluginsDir?: string,
  *   userPluginsDir?: string, dataDir?: string, storeFactory?: Function, hostServices?: Object,
  *   onPluginsChanged?: Function}} options
@@ -1236,7 +1236,7 @@ function initPluginHost(options = {}) {
   return currentHost;
 }
 
-/** 获取当前插件宿主（未初始化时返回 null，调用方必须兜底） */
+/** 取得當前外掛宿主（未初始化時返回 null，呼叫方必須兜底） */
 function getPluginHost() {
   return currentHost;
 }
@@ -1249,7 +1249,7 @@ module.exports = {
   createPluginManager,
   initPluginHost,
   getPluginHost,
-  // 导出纯函数便于自检
+  // 匯出純函式便於自檢
   sanitizeFields,
   sanitizeActions,
   sanitizeMenuItems

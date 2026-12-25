@@ -1,4 +1,4 @@
-# ====== 依赖与构建产物 ======
+# ====== 依賴與構建產物 ======
 node_modules/
 dist/
 dist-plugins/
@@ -10,7 +10,7 @@ build/__*
 *.zip
 *.dlmpet
 
-# ====== 日志与临时文件 ======
+# ====== 日誌與臨時檔案 ======
 *.log
 npm-debug.log*
 .tmp-selfcheck/
@@ -25,26 +25,26 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# ====== Electron 运行时 ======
+# ====== Electron 執行時 ======
 config.json
 SingletonCookie
 SingletonLock
 SingletonSocket
 
-# ====== 环境变量 ======
+# ====== 環境變數 ======
 .env
 .env.local
 
-# ====== 本地文档 / 媒体（不上传） ======
+# ====== 本地文件 / 媒體（不上傳） ======
 docs/local/
 docs/assets/local/
 AGENT.md
 
-# ====== 动画素材 ======
+# ====== 動畫素材 ======
 assets/thumb/*.webm
 
-# ====== macOS 应用包 ======
+# ====== macOS 應用包 ======
 *.app
 
-# ====== 插件开发测试 ======
+# ====== 外掛開發測試 ======
 plugins-develop/

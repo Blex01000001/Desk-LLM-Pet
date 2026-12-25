@@ -1,131 +1,132 @@
-# 更新日志
+# 更新日誌
 
-本文件是 DeskLLMPet **唯一的版本与发布记录**。版本号以 [`package.json`](package.json) 的 `version` 为准，发布时由 `npm run release:prepare -- <版本>` 同步更新；GitHub Release 的正文由 `scripts/release-notes.js` 从本文件提取。
+本檔案是 DeskLLMPet **唯一的版本與發布記錄**。版本號以 [`package.json`](package.json) 的 `version` 為準，發布時由 `npm run release:prepare -- <版本>` 同步更新；GitHub Release 的正文由 `scripts/release-notes.js` 從本檔案提取。
 
-格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
+格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
 ## [Unreleased]
 
-### 变更
+### 變更
 
-- **Electron 28 → 45**：Electron 28 早已停止维护，存在已公开的高风险漏洞；升级到仍受官方支持的版本。
-- macOS 最低系统版本提高到 **macOS 13（Ventura）**；Windows 仍为 Windows 10 及以上。
-- 从源码运行需要 Node.js 22.12+，CI 同步改用 Node 22。
-- Electron 不再通过 `postinstall` 下载，改为第一次运行 `npm start` 时下载。
-- 选择动画文件和插件包的对话框，每次都从「下载」目录打开（Electron 43 起的默认行为）。
+- 介面、AI 對話外掛、程式註解與文件全部改為繁體中文（台灣用語）；動畫素材檔名不變，設定頁以繁體顯示。
+- **Electron 28 → 45**：Electron 28 早已停止維護，存在已公開的高風險漏洞；升級到仍受官方支援的版本。
+- macOS 最低系統版本提高到 **macOS 13（Ventura）**；Windows 仍為 Windows 10 及以上。
+- 從原始碼執行需要 Node.js 22.12+，CI 同步改用 Node 22。
+- Electron 不再透過 `postinstall` 下載，改為第一次執行 `npm start` 時下載。
+- 選擇動畫檔案和外掛包的對話方塊，每次都從「下載」目錄開啟（Electron 43 起的預設行為）。
 
-### 修复
+### 修復
 
-- 拖入 `.dlmpet` 安装插件改用 `webUtils.getPathForFile` 读取路径（新版 Electron 已移除 `File.path`）。
+- 拖入 `.dlmpet` 安裝外掛改用 `webUtils.getPathForFile` 讀取路徑（新版 Electron 已移除 `File.path`）。
 
 ### 安全
 
-- 升级 `adm-zip` 至 0.6.1：修复恶意插件包可借符号链接覆盖任意文件、或以虚报的解压大小耗尽内存的漏洞。
-- 升级 `fast-uri` 与打包工具 `electron-builder`（24 → 26），`npm audit --omit=dev` 不再报告漏洞。
+- 升級 `adm-zip` 至 0.6.1：修復惡意外掛包可借符號連結覆蓋任意檔案、或以虛報的解壓大小耗盡記憶體的漏洞。
+- 升級 `fast-uri` 與打包工具 `electron-builder`（24 → 26），`npm audit --omit=dev` 不再報告漏洞。
 
 ## [1.2.0] - 2026-11-03
 
-> [对比 v1.1.1 的完整变更](https://github.com/isKage/desk-llm-pet/compare/v1.1.1...v1.2.0)
+> [對比 v1.1.1 的完整變更](https://github.com/isKage/desk-llm-pet/compare/v1.1.1...v1.2.0)
 
-这一版的核心是**插件框架**：插件可以像 Minecraft 模组一样打包成 `.dlmpet`，在设置页选择或拖入即可安装，安装后立即生效，不需要改项目代码。同时修复了内置 AI 对话请求偶发 `read ECONNRESET` 的问题。
+這一版的核心是**外掛框架**：外掛可以像 Minecraft 模組一樣打包成 `.dlmpet`，在設定頁選擇或拖入即可安裝，安裝後立即生效，不需要改專案程式碼。同時修復了內建 AI 對話請求偶發 `read ECONNRESET` 的問題。
 
 ### 新增
 
-- 🧩 **插件框架**：内置/用户插件双目录发现、启用/禁用、热重载、安装/卸载、旧数据迁移。
-- 📦 **一键安装插件**：设置 → 🧩 插件，选择或拖入 `.dlmpet` 插件包；也可以放进插件目录后点「重新扫描」自动安装。
-- 🔍 **安装前校验**：预览名称/版本/作者/大小，校验包结构、路径安全、大小限制与来源；卸载时可选择保留插件数据。
-- 📚 **插件开发与打包**：新增插件开发/安装/打包文档与 `npm run pack:plugin`，可选插件可以独立打包装进主程序。
-- 🐾 **可选示例插件**：多桌宠克隆（`dlp-multi-pets`），支持克隆多个桌宠、共享主程序设置、右键删除克隆体；该插件不随主程序内置，需单独安装。
-- 🧹 文档统一收敛到 `docs/`，新增 `npm run clean`、文档链接检查与插件安装器回归测试。
+- 🧩 **外掛框架**：內建/使用者外掛雙目錄發現、啟用/停用、熱重載、安裝/解除安裝、舊資料遷移。
+- 📦 **一鍵安裝外掛**：設定 → 🧩 外掛，選擇或拖入 `.dlmpet` 外掛包；也可以放進外掛目錄後點「重新掃描」自動安裝。
+- 🔍 **安裝前校驗**：預覽名稱/版本/作者/大小，校驗包結構、路徑安全、大小限制與來源；解除安裝時可選擇保留外掛資料。
+- 📚 **外掛開發與打包**：新增外掛開發/安裝/打包文件與 `npm run pack:plugin`，可選外掛可以獨立打包裝進主程式。
+- 🐾 **可選範例外掛**：多桌寵克隆（`dlp-multi-pets`），支援克隆多個桌寵、共享主程式設定、右鍵刪除克隆體；該外掛不隨主程式內建，需單獨安裝。
+- 🧹 文件統一收斂到 `docs/`，新增 `npm run clean`、文件連結檢查與外掛安裝器回歸測試。
 
-### 修复
+### 修復
 
-- **AI 对话网络请求失败（`read ECONNRESET`）**：对话请求补充 `User-Agent`，避免被 API 边缘节点当作异常流量重置连接；余额查询请求也补上同样标识。
-- 聊天窗口的网络错误提示改为「请检查网络连接，或稍后重试」，不再一律提示检查配置。
+- **AI 對話網路請求失敗（`read ECONNRESET`）**：對話請求補充 `User-Agent`，避免被 API 邊緣節點當作異常流量重置連線；餘額查詢請求也補上同樣標識。
+- 聊天視窗的網路錯誤提示改為「請檢查網路連線，或稍後重試」，不再一律提示檢查配置。
 
-### 变更
+### 變更
 
-- 版本号只由 `package.json` 决定，发布历史只维护 `CHANGELOG.md`；Release 正文由 `release-notes.js` 从本文件提取。
-- 设置页文案精简，去掉文件路径、公式和实现细节；设置页「关于」版本号改为运行时读取。
-- 移除打包配置中未使用的 `extraResources`，避免安装包重复携带素材。
+- 版本號只由 `package.json` 決定，發布歷史只維護 `CHANGELOG.md`；Release 正文由 `release-notes.js` 從本檔案提取。
+- 設定頁文案精簡，去掉檔案路徑、公式和實現細節；設定頁「關於」版本號改為執行時讀取。
+- 移除打包配置中未使用的 `extraResources`，避免安裝包重複攜帶素材。
 
-### 下载与升级
+### 下載與升級
 
-- 安装包：[GitHub Release v1.2.0](https://github.com/isKage/desk-llm-pet/releases/tag/v1.2.0)
+- 安裝包：[GitHub Release v1.2.0](https://github.com/isKage/desk-llm-pet/releases/tag/v1.2.0)
   - macOS（Apple Silicon）：`DeskLLMPet-1.2.0-arm64.dmg`
   - macOS（Intel）：`DeskLLMPet-1.2.0.dmg`
   - Windows x64：`DeskLLMPet.Setup.1.2.0.exe`
-- **Windows**：双击新版 `.exe` 原地覆盖升级；**macOS**：双击 `.dmg`，把应用拖进「应用程序」选 **替换**。
-- 配置、内置插件数据与已安装插件都会保留；升级前先在托盘「退出」旧版本（应用是单实例）。
-- 安装包仍未做代码签名 / 公证：macOS 首次打开需右键 → 打开，Windows 可能弹 SmartScreen。
+- **Windows**：雙擊新版 `.exe` 原地覆蓋升級；**macOS**：雙擊 `.dmg`，把應用拖進「應用程式」選 **替換**。
+- 配置、內建外掛資料與已安裝外掛都會保留；升級前先在系統匣「退出」舊版本（應用是單一實例）。
+- 安裝包仍未做程式碼簽名 / 公證：macOS 首次開啟需右鍵 → 開啟，Windows 可能彈 SmartScreen。
 
 ## [1.1.1] - 2026-11-02
 
-> [对比 v1.1.0 的完整变更](https://github.com/isKage/desk-llm-pet/compare/v1.1.0...v1.1.1)
+> [對比 v1.1.0 的完整變更](https://github.com/isKage/desk-llm-pet/compare/v1.1.0...v1.1.1)
 
-这一版是两个社区贡献的修复，没有新增功能，建议所有用户升级：Windows 高 DPI 缩放下拖动桌宠会越来越大的问题，以及右键菜单偶尔跳到屏幕左上角的问题。
+這一版是兩個社群貢獻的修復，沒有新增功能，建議所有使用者升級：Windows 高 DPI 縮放下拖動桌寵會越來越大的問題，以及右鍵選單偶爾跳到螢幕左上角的問題。
 
-### 修复
+### 修復
 
-- 🪟 **Windows 非整数 DPI 缩放下拖动桌宠尺寸累积增大**（[#1](https://github.com/isKage/desk-llm-pet/issues/1) / [#2](https://github.com/isKage/desk-llm-pet/pull/2)，感谢 [@fine259](https://github.com/fine259)）
-  150% 等缩放下，拖动时复用系统取整后的实际窗口尺寸会产生累积误差，拖几次宠物就明显膨胀。现在每次移动都按 scale/crop 重新计算尺寸，连续 200 次移动后窗口仍保持原尺寸。
-- 🖱 **右键菜单跳到屏幕左上角**（[#4](https://github.com/isKage/desk-llm-pet/pull/4)，感谢 [@kudoumakoto6523-design](https://github.com/kudoumakoto6523-design)）
-  首次展示后菜单锚点被清空，迟到的尺寸回报或 250ms 兜底定时器会把菜单定位到 (0,0)。现在保留本次打开的锚点，只有尺寸真正变化时才重新贴回鼠标位置。
+- 🪟 **Windows 非整數 DPI 縮放下拖動桌寵尺寸累積增大**（[#1](https://github.com/isKage/desk-llm-pet/issues/1) / [#2](https://github.com/isKage/desk-llm-pet/pull/2)，感謝 [@fine259](https://github.com/fine259)）
+  150% 等縮放下，拖動時重複使用系統取整後的實際視窗尺寸會產生累積誤差，拖幾次寵物就明顯膨脹。現在每次移動都按 scale/crop 重新計算尺寸，連續 200 次移動後視窗仍保持原尺寸。
+- 🖱 **右鍵選單跳到螢幕左上角**（[#4](https://github.com/isKage/desk-llm-pet/pull/4)，感謝 [@kudoumakoto6523-design](https://github.com/kudoumakoto6523-design)）
+  首次展示後選單錨點被清空，遲到的尺寸回報或 250ms 兜底定時器會把選單定位到 (0,0)。現在保留本次開啟的錨點，只有尺寸真正變化時才重新貼回滑鼠位置。
 
 ### 工程化
 
-- 新增 `scripts/check-menu-anchor.js` 回归测试并接入 `npm run check`（反向验证：还原修复后测试会失败）。
-- 新增 GitHub Actions：PR 自动执行 `npm run check`；推送 `v*` tag 自动构建 macOS / Windows 安装包并发布 Release。
-- 新增 `CONTRIBUTING.md` 与 Issue / PR 模板。
+- 新增 `scripts/check-menu-anchor.js` 回歸測試並接入 `npm run check`（反向驗證：還原修復後測試會失敗）。
+- 新增 GitHub Actions：PR 自動執行 `npm run check`；推送 `v*` tag 自動構建 macOS / Windows 安裝包並發布 Release。
+- 新增 `CONTRIBUTING.md` 與 Issue / PR 模板。
 
-### 下载与升级
+### 下載與升級
 
-- 安装包：[GitHub Release v1.1.1](https://github.com/isKage/desk-llm-pet/releases/tag/v1.1.1)
+- 安裝包：[GitHub Release v1.1.1](https://github.com/isKage/desk-llm-pet/releases/tag/v1.1.1)
   - macOS（Apple Silicon）：`DeskLLMPet-1.1.1-arm64.dmg`
   - macOS（Intel）：`DeskLLMPet-1.1.1.dmg`
   - Windows x64：`DeskLLMPet.Setup.1.1.1.exe`
-- **Windows**：直接双击新版 `.exe`，安装程序会原地覆盖升级，配置在 `%APPDATA%\deskllmpet` 不会丢。
-- **macOS**：双击 `.dmg` 挂载 → 把 `DeskLLMPet.app` 拖进「应用程序」→ 提示已存在时选 **替换**，配置在 `~/Library/Application Support/deskllmpet` 不会丢。
-- ⚠️ 仍然**没有内置自动更新**，请到 Release 页面手动下载覆盖安装；升级前先在托盘「退出」旧版本（应用是单实例）。
-- ⚠️ 安装包**未做代码签名 / 公证**：macOS 首次打开需「右键 → 打开」或在隐私与安全性里允许，Windows 可能弹 SmartScreen（更多信息 → 仍要运行）。
+- **Windows**：直接雙擊新版 `.exe`，安裝程式會原地覆蓋升級，配置在 `%APPDATA%\deskllmpet` 不會丟。
+- **macOS**：雙擊 `.dmg` 掛載 → 把 `DeskLLMPet.app` 拖進「應用程式」→ 提示已存在時選 **替換**，配置在 `~/Library/Application Support/deskllmpet` 不會丟。
+- ⚠️ 仍然**沒有內建自動更新**，請到 Release 頁面手動下載覆蓋安裝；升級前先在系統匣「退出」舊版本（應用是單一實例）。
+- ⚠️ 安裝包**未做程式碼簽名 / 公證**：macOS 首次開啟需「右鍵 → 開啟」或在隱私與安全性裡允許，Windows 可能彈 SmartScreen（更多資訊 → 仍要執行）。
 
 ## [1.1.0] - 2026-09-27
 
-> [对比 v1.0.0 的完整变更](https://github.com/isKage/desk-llm-pet/compare/v1.0.0...v1.1.0)
+> [對比 v1.0.0 的完整變更](https://github.com/isKage/desk-llm-pet/compare/v1.0.0...v1.1.0)
 
-这一版把桌宠升级成**可插件化扩展**的桌宠：新增 API 余额气泡、双击互动 + 自定义语句、窗口裁剪，重做了右键菜单，AI 对话改造为内置插件。
+這一版把桌寵升級成**可外掛化擴充**的桌寵：新增 API 餘額氣泡、雙擊互動 + 自訂語句、視窗裁剪，重做了右鍵選單，AI 對話改造為內建外掛。
 
 ### 新增
 
-- 🧩 **插件化架构**：菜单 / 托盘 / 设置页 / IPC / 独立窗口 / 独立存储都可被插件扩展；插件出错只跳过它，本体照常运行。
-- 💰 **API 余额气泡**：独立气泡窗口，双击桌宠查询并展示 DeepSeek 余额卡片；支持定时展示、气泡大小与位置调节、失败提示。
-- 💬 **双击互动 + 自定义语句**：单击只播反应动画，**双击**才弹气泡；关闭余额展示后，双击随机说一句你自己写的语句（设置 → 宠物设置 → 余额气泡，可编辑可预览）。
-- ✂️ **窗口裁剪**：窗口只保留动画主体，宠物大小不变，桌面占用更小（支持画面偏移）。
+- 🧩 **外掛化架構**：選單 / 系統匣 / 設定頁 / IPC / 獨立視窗 / 獨立儲存都可被外掛擴充；外掛出錯只跳過它，本體照常執行。
+- 💰 **API 餘額氣泡**：獨立氣泡視窗，雙擊桌寵查詢並展示 DeepSeek 餘額卡片；支援定時展示、氣泡大小與位置調節、失敗提示。
+- 💬 **雙擊互動 + 自訂語句**：單擊只播反應動畫，**雙擊**才彈氣泡；關閉餘額展示後，雙擊隨機說一句你自己寫的語句（設定 → 寵物設定 → 餘額氣泡，可編輯可預覽）。
+- ✂️ **視窗裁剪**：視窗只保留動畫主體，寵物大小不變，桌面佔用更小（支援畫面偏移）。
 
-### 下载与升级
+### 下載與升級
 
-- 安装包：[GitHub Release v1.1.0](https://github.com/isKage/desk-llm-pet/releases/tag/v1.1.0)
+- 安裝包：[GitHub Release v1.1.0](https://github.com/isKage/desk-llm-pet/releases/tag/v1.1.0)
   - macOS（Apple Silicon）：`DeskLLMPet-1.1.0-arm64.dmg`
   - macOS（Intel）：`DeskLLMPet-1.1.0.dmg`
   - Windows x64：`DeskLLMPet.Setup.1.1.0.exe`
-- **Windows**：直接双击新版 `.exe`，安装程序会**原地覆盖升级**（沿用上次的安装目录，不会多出应用条目）；桌宠在运行会提示先关闭。配置在 `%APPDATA%\deskllmpet`，不会丢。
-- **macOS**：双击 `.dmg` 挂载 → 把 `DeskLLMPet.app` 拖进「应用程序」→ 提示已存在时选 **替换**。配置在 `~/Library/Application Support/deskllmpet`，不会丢。
-- ⚠️ 目前**没有内置自动更新**，请到 Release 页面手动下载覆盖安装；升级前先在托盘「退出」旧版本（应用是单实例）。
-- ⚠️ 从 v1.0.0 升级：旧版「AI 对话」的历史记录不会自动迁移；模型 / 温度等参数改到「设置 → AI 对话」，API Key 与动画配置继续沿用。
+- **Windows**：直接雙擊新版 `.exe`，安裝程式會**原地覆蓋升級**（沿用上次的安裝目錄，不會多出應用條目）；桌寵在執行會提示先關閉。配置在 `%APPDATA%\deskllmpet`，不會丟。
+- **macOS**：雙擊 `.dmg` 掛載 → 把 `DeskLLMPet.app` 拖進「應用程式」→ 提示已存在時選 **替換**。配置在 `~/Library/Application Support/deskllmpet`，不會丟。
+- ⚠️ 目前**沒有內建自動更新**，請到 Release 頁面手動下載覆蓋安裝；升級前先在系統匣「退出」舊版本（應用是單一實例）。
+- ⚠️ 從 v1.0.0 升級：舊版「AI 對話」的歷史記錄不會自動遷移；模型 / 溫度等參數改到「設定 → AI 對話」，API Key 與動畫配置繼續沿用。
 
 ## [1.0.0] - 2026-08-20
 
-首个公开版本。
+首個公開版本。
 
 ### 新增
 
-- 透明桌面宠物窗口、WebM 动画播放、随机闲置动画、点击反应、拖拽移动。
-- 右键菜单、系统托盘、可视化设置页。
-- DeepSeek API 余额查询与气泡展示。
-- 内置 AI 对话（多会话、流式回复、本地保存）。
-- Windows / macOS 安装包。
+- 透明桌面寵物視窗、WebM 動畫播放、隨機閒置動畫、點擊反應、拖曳移動。
+- 右鍵選單、系統匣、視覺化設定頁。
+- DeepSeek API 餘額查詢與氣泡展示。
+- 內建 AI 對話（多會話、串流回覆、本地儲存）。
+- Windows / macOS 安裝包。
 
-### 已知说明
+### 已知說明
 
-- 安装包未做代码签名 / 公证；macOS 首次打开需「右键 → 打开」或在隐私与安全性里允许，Windows 可能弹 SmartScreen。
-- 需要自备 DeepSeek API Key；系统要求 macOS 10.15+ / Windows 10、11 x64。
+- 安裝包未做程式碼簽名 / 公證；macOS 首次開啟需「右鍵 → 開啟」或在隱私與安全性裡允許，Windows 可能彈 SmartScreen。
+- 需要自備 DeepSeek API Key；系統要求 macOS 10.15+ / Windows 10、11 x64。

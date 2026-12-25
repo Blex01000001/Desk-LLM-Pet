@@ -1,9 +1,9 @@
 /**
- * 右键菜单窗口样式
- * 独立透明窗口：窗口尺寸 = 菜单内容尺寸（主进程按渲染进程回报的尺寸调整窗口）
+ * 右鍵選單視窗樣式
+ * 獨立透明視窗：視窗尺寸 = 選單內容尺寸（主行程按渲染行程回報的尺寸調整視窗）
  */
 
-/* ====== 全局重置 ====== */
+/* ====== 全域重置 ====== */
 * {
   margin: 0;
   padding: 0;
@@ -18,18 +18,18 @@ html, body {
   user-select: none;
   -webkit-user-select: none;
   cursor: default;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
 }
 
-/* 给阴影留出空间：主进程的窗口尺寸 = 菜单尺寸 + 这份内边距 */
+/* 給陰影留出空間：主行程的視窗尺寸 = 選單尺寸 + 這份內邊距 */
 body {
   padding: 12px;
 }
 
-/* ====== 菜单卡片 ====== */
+/* ====== 選單卡片 ====== */
 #menu {
-  /* 宽度由内容决定（最长的一项），但不超过上限；
-     上限超出时在菜单内部滚动，保证任何一项都不会被遮挡 */
+  /* 寬度由內容決定（最長的一項），但不超過上限；
+     上限超出時在選單內部捲動，保證任何一項都不會被遮擋 */
   width: max-content;
   min-width: 150px;
   max-width: min(296px, calc(100vw - 24px));
@@ -45,7 +45,7 @@ body {
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
 
-/* 每次展开都重新播一次入场动画 */
+/* 每次展開都重新播一次入場動畫 */
 #menu.menu-in {
   animation: menuIn 0.14s ease-out;
 }
@@ -74,7 +74,7 @@ body {
   flex: none;
 }
 
-/* 文案过长时省略号，避免菜单被撑到屏幕外 */
+/* 文案過長時省略號，避免選單被撐到螢幕外 */
 .menu-label {
   flex: 1;
   min-width: 0;
@@ -104,7 +104,7 @@ body {
   }
 }
 
-/* ====== 跟随系统浅色主题 ====== */
+/* ====== 跟隨系統淺色主題 ====== */
 @media (prefers-color-scheme: light) {
   #menu {
     background: rgba(255, 255, 255, 0.96);
