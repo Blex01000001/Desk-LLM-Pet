@@ -18,6 +18,11 @@
 
 - 拖入 `.dlmpet` 安装插件改用 `webUtils.getPathForFile` 读取路径（新版 Electron 已移除 `File.path`）。
 
+### 安全
+
+- 升级 `adm-zip` 至 0.6.1：修复恶意插件包可借符号链接覆盖任意文件、或以虚报的解压大小耗尽内存的漏洞。
+- 升级 `fast-uri` 与打包工具 `electron-builder`（24 → 26），`npm audit --omit=dev` 不再报告漏洞。
+
 ## [1.2.0] - 2026-11-03
 
 > [对比 v1.1.1 的完整变更](https://github.com/isKage/desk-llm-pet/compare/v1.1.1...v1.2.0)
