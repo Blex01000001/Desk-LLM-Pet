@@ -841,18 +841,21 @@ check('右鍵選單的動作分組涵蓋全部內建動畫，且不重複', () =
   assertEqual(groupAnimations([{ name: 'custom.webm', path: 'custom.webm' }])[0].label, '其他', '自訂動畫的分組');
 });
 
-check('內建角色都有名稱、閒置動畫與點擊動畫，不存在的角色退回大肥魚', () => {
+check('使用者角色從資料目錄載入，不完整或不存在的角色退回大肥魚', () => {
   const { listCharacters, resolveCharacter, scanCharacterAnimations } = require('../src/main/characters');
-  const characters = listCharacters(ROOT);
-  const folders = fs.readdirSync(path.join(ROOT, 'assets/characters'), { withFileTypes: true }).filter((d) => d.isDirectory());
-  assertEqual(characters.length, folders.length + 1, '角色數量（含大肥魚）');
-  assertEqual(characters[0].name, '大肥魚', '預設角色排第一');
-  for (const { id } of characters) {
-    const { idle, click } = scanCharacterAnimations(id, ROOT);
-    assert(idle.length > 0 && click.length > 0, `角色 ${id} 缺少閒置或點擊動畫`);
-    for (const item of [...idle, ...click]) assert(fs.existsSync(path.join(ROOT, item.path)), `找不到 ${item.path}`);
-  }
-  assertEqual(resolveCharacter('../../src', ROOT), 'default', '不存在的角色');
+  const dir = path.join(CHECK_TMP, 'characters');
+  assertEqual(listCharacters(dir).length, 1, '目錄不存在時只有大肥魚');
+  fs.mkdirSync(path.join(dir, 'puppy', 'idle'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'broken'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'puppy', 'character.json'), JSON.stringify({ name: '小白' }));
+  fs.writeFileSync(path.join(dir, 'puppy', 'idle', '待機.webm'), '');
+  assertEqual(listCharacters(dir).map((c) => c.name).join('|'), '大肥魚|小白', '角色清單');
+  const { idle, click } = scanCharacterAnimations('puppy', dir);
+  assertEqual(idle.length + click.length, 1, '動畫數量');
+  assert(path.isAbsolute(idle[0].path) && fs.existsSync(idle[0].path), '使用者角色的動畫要用絕對路徑');
+  assertEqual(resolveCharacter('broken', dir), 'default', '不完整的角色');
+  assertEqual(resolveCharacter('../../src', dir), 'default', '不存在的角色');
+  assert(!path.isAbsolute(scanCharacterAnimations('default', dir).idle[0].path), '大肥魚維持相對路徑');
 });
 
 check('每個角色的動畫勾選分開儲存', () => {
@@ -869,12 +872,12 @@ check('每個角色的動畫勾選分開儲存', () => {
   try {
     const store = require('../src/shared/store');
     assertEqual(store.getAnimationConfig().idlePool[0], '舊的勾選.webm', '舊配置仍屬於大肥魚');
-    store.setCharacter('lili');
+    store.setCharacter('puppy');
     assertEqual(store.getAnimationConfig().idlePool.length, 0, '新角色預設全部啟用');
-    store.setAnimationConfig({ character: 'lili', idlePool: ['待機.webm'], clickPool: [] });
+    store.setAnimationConfig({ character: 'puppy', idlePool: ['待機.webm'], clickPool: [] });
     // 設定頁載入時還是大肥魚，之後才換角色：要存回大肥魚
     store.setAnimationConfig({ character: 'default', idlePool: ['新的勾選.webm'], clickPool: [] });
-    assertEqual(store.getAnimationConfig().idlePool[0], '待機.webm', '栗栗的勾選');
+    assertEqual(store.getAnimationConfig().idlePool[0], '待機.webm', '小白的勾選');
     store.setCharacter('default');
     assertEqual(store.getAnimationConfig().idlePool[0], '新的勾選.webm', '大肥魚的勾選');
   } finally {

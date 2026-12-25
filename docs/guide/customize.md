@@ -56,17 +56,17 @@ ffmpeg -i input.mov -c:v vp9 -pix_fmt yuva420p output.webm
 
 ## 3. 新增角色
 
-在 `assets/characters/` 建立一個資料夾（名稱用英文），放入：
+在使用者資料目錄的 `characters/` 裡建立一個資料夾（名稱用英文）。Windows 是 `%APPDATA%\deskllmpet\characters\`，macOS 是 `~/Library/Application Support/deskllmpet/characters/`；`characters` 不存在時請自己建立。
 
 ```text
-assets/characters/<id>/character.json   # {"name": "栗栗", "icon": "🦔"}
-assets/characters/<id>/idle/*.webm      # 閒置動畫
-assets/characters/<id>/click/*.webm     # 點擊反應動畫
+characters/<id>/character.json   # {"name": "小白", "icon": "🐶"}
+characters/<id>/idle/*.webm      # 閒置動畫
+characters/<id>/click/*.webm     # 點擊反應動畫
 ```
 
 下次開啟右鍵選單 → 切換角色就會列出它。檔名就是選單上的動作名稱，格式要求同上；檔名含「被鼠标拖拽」的動畫會在拖曳時播放，沒有的話拖曳時維持目前動畫。
 
-加入別人設計的角色前，請先確認作者允許。內建原創角色的說明見 [assets/characters/README.md](../../assets/characters/README.md)。
+這些檔案只留在你的電腦，不在專案資料夾裡，更新程式不會動到，也不會被提交到 GitHub。使用別人設計的角色前，請先確認作者的使用條件。
 
 ## 4. 動畫池與點擊判定
 

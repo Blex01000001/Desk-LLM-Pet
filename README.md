@@ -27,7 +27,7 @@ Thank you to both authors. The character has its own creators, credited under [C
 ## Features
 
 - **Animated pet**: plays transparent WebM animations at random while idle, and reacts when you click or drag it.
-- **Characters**: switch between 大肥魚 and four original characters from the right-click menu, or add your own.
+- **Characters**: switch between 大肥魚 and characters you add yourself from the right-click menu. Yours stay on your computer, outside this repository.
 - **API balance bubble**: shows your DeepSeek balance on double-click and every 30 minutes by default. You can change the interval, turn it off, or show your own phrases instead.
 - **AI chat**: a built-in plugin with multiple conversations, streamed replies and locally saved history.
 - **Plugins**: install `.dlmpet` packages from the settings window, without changing the code.
@@ -113,9 +113,7 @@ The code is released under the [MIT License](LICENSE), © 2026 isKage. It comes 
 
 ### Animations and character
 
-The four characters in [assets/characters](assets/characters/README.md) are original to this repository and covered by the MIT License. They are not official mascots of any AI company.
-
-For 大肥魚, the MIT License does **not** cover the character art. The animations come from [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet), and the character is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): give credit, do not use it commercially, and share adaptations under the same license. The app icon and screenshots show the same character, so treat them the same way.
+The MIT License does **not** cover the character art. The animations come from [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet), and the character is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): give credit, do not use it commercially, and share adaptations under the same license. The app icon and screenshots show the same character, so treat them the same way.
 
 - **Original character, "溟月"**: [@上善无形](https://space.bilibili.com/4456176) on Bilibili
 - **DeepSeek whale maid version, "大肥魚"**: [@ZipZipPipe](https://space.bilibili.com/4168597) on Bilibili

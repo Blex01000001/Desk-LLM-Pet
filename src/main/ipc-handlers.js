@@ -37,10 +37,13 @@ function sendToPet(channel, data) {
   }
 }
 
+/** 使用者角色目錄 */
+function getCharactersDir() { return path.join(app.getPath('userData'), 'characters'); }
+
 /** 目前角色的動畫配置；已儲存的角色不存在時先改回預設角色 */
 function getActiveAnimationConfig() {
   const { character } = getAnimationConfig();
-  const resolved = resolveCharacter(character);
+  const resolved = resolveCharacter(character, getCharactersDir());
   if (resolved !== character) setCharacter(resolved);
   return getAnimationConfig();
 }
@@ -110,18 +113,18 @@ function registerIpcHandlers() {
     return { success: true };
   });
 
-  ipcMain.handle('get-available-animations', () => scanCharacterAnimations(getActiveAnimationConfig().character));
+  ipcMain.handle('get-available-animations', () => scanCharacterAnimations(getActiveAnimationConfig().character, getCharactersDir()));
 
   // ====== 角色 ======
 
   ipcMain.handle('get-characters', () => {
     const { character } = getActiveAnimationConfig();
-    return listCharacters().map((item) => ({ ...item, active: item.id === character }));
+    return listCharacters(getCharactersDir()).map((item) => ({ ...item, active: item.id === character }));
   });
 
   ipcMain.handle('set-character', (event, id) => {
     hideMenuWindow();
-    setCharacter(resolveCharacter(id));
+    setCharacter(resolveCharacter(id, getCharactersDir()));
     sendToPet('reload-animations', getActiveAnimationConfig());
     return { success: true };
   });

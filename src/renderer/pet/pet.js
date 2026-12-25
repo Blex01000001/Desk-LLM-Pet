@@ -609,8 +609,13 @@ function playVideoOnce(filePath, onEnded) {
 
 /**
  * 取得 file:// URL（正確處理中文檔名）
+ * 使用者加入的角色在專案外面，給的是絕對路徑；其餘相對於專案根目錄
  */
 function getAssetPath(relativePath) {
+  if (/^([a-zA-Z]:)?\//.test(relativePath)) {
+    const encoded = relativePath.split('/').map((part) => (/^[a-zA-Z]:$/.test(part) ? part : encodeURIComponent(part))).join('/');
+    return `file://${encoded.startsWith('/') ? '' : '/'}${encoded}`;
+  }
   const projectRoot = state.appPath.projectRoot || '';
   const cleanPath = relativePath.replace(/\\/g, '/');
   const lastSlash = cleanPath.lastIndexOf('/');
