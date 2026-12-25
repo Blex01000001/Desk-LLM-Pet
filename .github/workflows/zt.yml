@@ -1,0 +1,20 @@
+name: zorder-experiment
+on: { push: { branches: [claude/project-thread-4qiaea] } }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - shell: bash
+        run: |
+          echo "##### FIXED"; npx electron scripts/zt.js 2>&1
+          git checkout 'origin/main' -- src
+          echo "##### ORIGINAL"; npx electron scripts/zt.js 2>&1
+          npm i --no-save electron@28.3.3 >/dev/null 2>&1; node node_modules/electron/install.js
+          echo "##### ORIGINAL ON E28"; npx electron scripts/zt.js 2>&1
