@@ -3,7 +3,7 @@
  * 安全地暴露主进程 API 到渲染进程
  */
 
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('settingsAPI', {
   // 获取所有配置
@@ -51,6 +51,8 @@ contextBridge.exposeInMainWorld('settingsAPI', {
   getPluginPaths: () => ipcRenderer.invoke('plugins:get-paths'),
   // 选择插件包（只负责打开文件对话框，不安装）
   pickPluginPackage: () => ipcRenderer.invoke('plugins:pick-package'),
+  // 取得拖入文件的本机路径（Electron 32 起移除了 File.path）
+  getPathForFile: (file) => webUtils.getPathForFile(file),
   // 预览插件包（只读校验）
   inspectPluginPackage: (filePath) => ipcRenderer.invoke('plugins:inspect-package', filePath),
   // 安装插件包

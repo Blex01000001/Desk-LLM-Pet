@@ -2,7 +2,7 @@
 
 ## 1. 环境
 
-- Node.js 18+（CI 使用 20，见 `.nvmrc`）
+- Node.js 22.12+（CI 使用 22，见 `.nvmrc`）
 - Windows / macOS
 
 ```bash

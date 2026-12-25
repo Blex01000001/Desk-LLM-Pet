@@ -4,6 +4,8 @@
 
 从 [Releases](https://github.com/isKage/desk-llm-pet/releases/latest) 页面下载对应平台的安装包。文件名会带当前版本号：
 
+macOS 需要 macOS 13（Ventura）或更高版本，Windows 需要 Windows 10 或更高版本。
+
 | 平台 | 文件 |
 |---|---|
 | 🍎 macOS（Apple Silicon / M1–M4） | `DeskLLMPet-<version>-arm64.dmg` |
@@ -29,7 +31,7 @@
 
 ## 2. 从源码运行
 
-要求 Node.js 18+（CI 使用 Node 20）。
+要求 Node.js 22.12+（CI 使用 Node 22）。
 
 ```bash
 git clone https://github.com/isKage/desk-llm-pet.git

@@ -1031,7 +1031,7 @@ function bindPluginManagement() {
         showToast('一次只能安装一个插件包');
         return;
       }
-      const filePath = files[0].path;
+      const filePath = window.settingsAPI.getPathForFile(files[0]);
       if (!filePath) {
         showToast('无法读取拖入文件路径，请用「选择插件包」按钮');
         return;

@@ -35,7 +35,7 @@
     "electron-store": "^8.1.0"
   },
   "devDependencies": {
-    "electron": "^28.3.3",
+    "electron": "^45.8.2",
     "electron-builder": "^24.9.1"
   },
   "build": {
@@ -92,8 +92,5 @@
     },
     "asar": true,
     "asarUnpack": []
-  },
-  "allowScripts": {
-    "electron@28.3.3": true
   }
 }
