@@ -52,7 +52,7 @@ ffmpeg -i input.mov -c:v vp9 -pix_fmt yuva420p output.webm
 
 或使用 Adobe After Effects、Blender 等工具匯出帶透明通道的 WebM。
 
-> 動畫素材體積較大，倉庫預設只保留範例；素材來源見 README 致謝。
+> 專案內建 dsh-pet 的全部 115 個動畫（約 56 MB），出處與授權見 [CREDITS.md](../../assets/animations/CREDITS.md)。
 
 ## 3. 動畫池與點擊判定
 

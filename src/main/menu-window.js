@@ -11,6 +11,7 @@
 
 const { BrowserWindow, screen } = require('electron');
 const path = require('path');
+const { keepOnTop } = require('./window-level');
 const { getPetWindow } = require('./pet-window');
 
 /** 選單視窗寬度上限（含 body 為陰影預留的內邊距，與 menu.css 的 max-width 對應） */
@@ -29,8 +30,6 @@ let contentSize = { ...FALLBACK_SIZE };
 let pendingAnchor = null;
 /** 開啟序號：收起選單 / 重新開啟都會自增，用來作廢還沒走完的非同步流程 */
 let openToken = 0;
-
-const isMac = process.platform === 'darwin';
 
 /** 建立（或重複使用）選單視窗 */
 function createMenuWindow() {
@@ -60,7 +59,7 @@ function createMenuWindow() {
     }
   });
 
-  menuWindow.setAlwaysOnTop(true, isMac ? 'screen-saver' : 'floating');
+  keepOnTop(menuWindow);
   menuWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
   menuWindow.loadFile(path.join(__dirname, '..', 'renderer', 'menu', 'menu.html'));
