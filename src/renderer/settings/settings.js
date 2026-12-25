@@ -470,6 +470,7 @@ async function testApiConnection() {
  */
 async function saveAnimationConfig() {
   const config = {
+    character: state.config.animations.character,
     idlePool: state.selectedIdle,
     clickPool: state.selectedClick
   };

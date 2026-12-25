@@ -5,6 +5,9 @@
 
 const Store = require('electron-store');
 
+/** 預設角色：使用 assets/animations 的大肥魚 */
+const DEFAULT_CHARACTER = 'default';
+
 const defaults = {
   llm: {
     apiEndpoint: 'https://api.deepseek.com',
@@ -14,7 +17,10 @@ const defaults = {
   animations: {
     idlePool: [],
     clickPool: [],
-    currentIdleIndex: 0
+    currentIdleIndex: 0,
+    character: DEFAULT_CHARACTER,
+    // 其他角色的勾選：{ [角色 id]: { idlePool, clickPool } }；預設角色沿用上面的 idlePool / clickPool
+    characterPools: {}
   },
   balance: {
     enabled: true,
@@ -88,8 +94,34 @@ function setBalanceConfig(config) {
 }
 
 // ====== 動畫配置 ======
-function getAnimationConfig() { return { ...defaults.animations, ...getStore().get('animations') }; }
-function setAnimationConfig(config) { getStore().set('animations', { ...getAnimationConfig(), ...config }); }
+function getStoredAnimations() { return { ...defaults.animations, ...getStore().get('animations') }; }
+
+/** 目前角色的動畫配置：idlePool / clickPool 是這個角色自己的勾選 */
+function getAnimationConfig() {
+  const stored = getStoredAnimations();
+  if (stored.character === DEFAULT_CHARACTER) return stored;
+  const pools = stored.characterPools[stored.character] || {};
+  return { ...stored, idlePool: pools.idlePool || [], clickPool: pools.clickPool || [] };
+}
+
+/**
+ * 儲存某個角色的動畫勾選
+ * character 是設定頁載入清單時的角色：設定頁開著時換了角色，也不會存到別的角色上
+ */
+function setAnimationConfig({ character, idlePool = [], clickPool = [] }) {
+  const stored = getStoredAnimations();
+  const target = character || stored.character;
+  if (target === DEFAULT_CHARACTER) {
+    getStore().set('animations', { ...stored, idlePool, clickPool });
+  } else {
+    getStore().set('animations', {
+      ...stored,
+      characterPools: { ...stored.characterPools, [target]: { idlePool, clickPool } }
+    });
+  }
+}
+
+function setCharacter(character) { getStore().set('animations', { ...getStoredAnimations(), character }); }
 
 // ====== 寵物設定 ======
 function getPetConfig() { return { ...defaults.pet, ...getStore().get('pet') }; }
@@ -118,7 +150,7 @@ module.exports = {
   getLLMConfig, setLLMConfig,
   getBalanceConfig, setBalanceConfig,
   normalizeCustomPhrases, MAX_PHRASE_LENGTH, MAX_PHRASE_COUNT,
-  getAnimationConfig, setAnimationConfig,
+  DEFAULT_CHARACTER, getAnimationConfig, setAnimationConfig, setCharacter,
   getPetConfig, setPetConfig,
   getBubbleConfig, setBubbleConfig,
   saveWindowPosition, getWindowPosition,

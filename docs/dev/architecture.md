@@ -40,6 +40,7 @@ DeskLLMPet/
 │   │   ├── menu-window.js       # 右鍵選單視窗（按內容自適應）
 │   │   ├── settings-window.js   # 設定視窗
 │   │   ├── tray.js              # 系統匣（含外掛選單項）
+│   │   ├── characters.js        # 角色清單與動畫掃描
 │   │   └── ipc-handlers.js      # 本體 IPC
 │   ├── preload/                 # 各視窗 preload
 │   ├── renderer/                # 各視窗頁面

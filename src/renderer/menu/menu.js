@@ -15,6 +15,8 @@ const elements = {
   animationList: document.getElementById('animation-list')
 };
 
+/** 動作不超過這個數量時不分組，直接列出 */
+const FLAT_LIST_LIMIT = 12;
 /** 動作分組（每次進入「選擇動作」時重新取得） */
 let animationGroups = [];
 /** 選單展開序號：重新展開後，作廢還沒完成的動作清單載入 */
@@ -109,8 +111,32 @@ async function openAnimationGroups() {
     console.warn('動作清單載入失敗:', e && e.message);
   }
   if (token !== showToken) return;
+  if (animations.length > 0 && animations.length <= FLAT_LIST_LIMIT) {
+    animationGroups = [];
+    renderAnimations({ label: '選擇動作', items: animations });
+    return;
+  }
   animationGroups = groupAnimations(animations);
   renderAnimationGroups();
+}
+
+/** 進入「切換角色」：列出全部角色，目前的角色打勾 */
+async function openCharacters() {
+  const token = showToken;
+  let characters = [];
+  try {
+    characters = await window.menuAPI.getCharacters();
+  } catch (e) {
+    console.warn('角色清單載入失敗:', e && e.message);
+  }
+  if (token !== showToken) return;
+  elements.animationTitle.textContent = '切換角色';
+  elements.animationList.innerHTML = characters.map((item) => (
+    `<div class="menu-item" data-character="${escapeAttr(item.id)}" role="menuitemradio" aria-checked="${item.active}">` +
+    `<span class="menu-icon">${escapeHtml(item.icon)}</span><span class="menu-label">${escapeHtml(item.name)}</span>` +
+    `${item.active ? '<span class="menu-count">✓</span>' : ''}</div>`
+  )).join('');
+  switchPage('characters');
 }
 
 /** 第一層：分組 */
@@ -162,10 +188,14 @@ elements.menu.addEventListener('click', (e) => {
   const item = e.target.closest('.menu-item');
   if (!item) return;
   if (item === elements.animationBack) {
-    if (elements.animationPage.dataset.page === 'animations') renderAnimationGroups();
+    if (elements.animationPage.dataset.page === 'animations' && animationGroups.length > 0) renderAnimationGroups();
     else switchPage('main');
   } else if (item.dataset.page === 'groups') {
     openAnimationGroups();
+  } else if (item.dataset.page === 'characters') {
+    openCharacters();
+  } else if (item.dataset.character) {
+    window.menuAPI.setCharacter(item.dataset.character);
   } else if (item.dataset.group) {
     renderAnimations(animationGroups[Number(item.dataset.group)]);
   } else if (item.dataset.animation) {

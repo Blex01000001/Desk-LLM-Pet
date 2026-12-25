@@ -54,13 +54,27 @@ ffmpeg -i input.mov -c:v vp9 -pix_fmt yuva420p output.webm
 
 > 專案內建 dsh-pet 的全部 115 個動畫（約 56 MB），出處與授權見 [CREDITS.md](../../assets/animations/CREDITS.md)。
 
-## 3. 動畫池與點擊判定
+## 3. 新增角色
+
+在 `assets/characters/` 建立一個資料夾（名稱用英文），放入：
+
+```text
+assets/characters/<id>/character.json   # {"name": "栗栗", "icon": "🦔"}
+assets/characters/<id>/idle/*.webm      # 閒置動畫
+assets/characters/<id>/click/*.webm     # 點擊反應動畫
+```
+
+下次開啟右鍵選單 → 切換角色就會列出它。檔名就是選單上的動作名稱，格式要求同上；檔名含「被鼠标拖拽」的動畫會在拖曳時播放，沒有的話拖曳時維持目前動畫。
+
+加入別人設計的角色前，請先確認作者允許。內建原創角色的說明見 [assets/characters/README.md](../../assets/characters/README.md)。
+
+## 4. 動畫池與點擊判定
 
 - 閒置動畫池：桌寵空閒時隨機播放。
 - 點擊反應動畫池：單擊桌寵時隨機播放。
 - 雙擊才彈氣泡；檔名裡帶「点击回应 / 被吓 / 被鼠标 / 拖拽 / 炸毛 / 害羞 / 生气 / 开心跃动 / 傲娇」等關鍵詞的動畫會被自動歸到點擊反應池（`assets/thumb/` 掃描規則同理）。
 
-## 4. 相關文件
+## 5. 相關文件
 
 - [API 與桌寵配置](configure.md)
 - [外掛開發指南](../plugins/development.md)

@@ -12,7 +12,8 @@ const state = {
 
   idlePool: [],
   clickPool: [],
-  dragAnimPath: null,          // 拖曳動畫路徑
+  dragAnimPath: null,          // 拖曳動畫路徑（角色沒有拖曳動畫時為 null，拖曳時維持目前動畫）
+  character: 'default',
 
   isDragging: false,
   dragStartX: 0,
@@ -98,6 +99,7 @@ async function loadConfig() {
     ]);
     state.config = { ...state.config, ...petConfig };
     state.appPath = appPath;
+    state.character = animConfig.character;
     state._savedIdlePool = animConfig.idlePool || [];
     state._savedClickPool = animConfig.clickPool || [];
     applyBalanceConfig(balanceConfig);
@@ -155,12 +157,7 @@ function findDragAnimation() {
   // 在所有動畫中尋找拖曳動畫（素材檔名是簡體，不要改成繁體）
   const allAnims = [...state.idlePool, ...state.clickPool];
   const dragAnim = allAnims.find(a => /被鼠标拖拽|拖拽悬空/i.test(a.name));
-  if (dragAnim) {
-    state.dragAnimPath = dragAnim.path;
-  } else {
-    // 如果掃描結果中沒有，嘗試直接構造路徑
-    state.dragAnimPath = 'assets/thumb/被鼠标拖拽悬空反馈.webm';
-  }
+  state.dragAnimPath = dragAnim ? dragAnim.path : null;
 }
 
 /**
@@ -190,9 +187,13 @@ function normalizePhrases(input) {
 function setupIpcListeners() {
   window.petAPI.onReloadAnimations(async (animConfig) => {
     console.log('🔄 動畫配置變更，即時重新載入');
+    const characterChanged = state.character !== animConfig.character;
+    state.character = animConfig.character;
     state._savedIdlePool = animConfig.idlePool || [];
     state._savedClickPool = animConfig.clickPool || [];
     await loadAnimations();
+    // 換角色時不等點擊動畫播完，立刻換上新角色
+    if (characterChanged) state.isPlayingClick = false;
     if (!state.isPlayingClick && !state.isPlayingDrag) playRandomIdle();
   });
 
@@ -724,7 +725,9 @@ function formatBalancePlain(data) {
  */
 function showRandomBubble() {
   const custom = state.balance.customPhrases;
-  const phrases = custom.length > 0 ? custom : DEFAULT_PHRASES;
+  // 自稱大肥魚的那句只給預設角色用
+  const builtin = state.character === 'default' ? DEFAULT_PHRASES : DEFAULT_PHRASES.filter((p) => !p.includes('大肥魚'));
+  const phrases = custom.length > 0 ? custom : builtin;
   showBubble(phrases[Math.floor(Math.random() * phrases.length)], 2500);
 }
 

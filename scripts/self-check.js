@@ -825,7 +825,7 @@ check('動畫檔名維持簡體供比對，介面顯示為繁體', () => {
   const dragFile = '被鼠标拖拽悬空反馈.webm';
   assert(fs.existsSync(path.join(ROOT, 'assets/animations/click', dragFile)), '缺少拖曳動畫素材');
   assert(readFile('src/renderer/pet/pet.js').includes('/被鼠标拖拽|拖拽悬空/i'), '拖曳動畫的檔名比對應維持簡體');
-  assert(readFile('src/main/ipc-handlers.js').includes('/点击回应|被吓|被鼠标|拖拽|'), '點擊反應的檔名比對應維持簡體');
+  assert(readFile('src/main/characters.js').includes('/点击回应|被吓|被鼠标|拖拽|'), '點擊反應的檔名比對應維持簡體');
 });
 
 check('右鍵選單的動作分組涵蓋全部內建動畫，且不重複', () => {
@@ -839,6 +839,49 @@ check('右鍵選單的動作分組涵蓋全部內建動畫，且不重複', () =
   assertEqual(new Set(grouped).size, names.length, '動作不應重複');
   assert(!groups.some((group) => group.label === '其他'), '內建動畫應有明確分組');
   assertEqual(groupAnimations([{ name: 'custom.webm', path: 'custom.webm' }])[0].label, '其他', '自訂動畫的分組');
+});
+
+check('內建角色都有名稱、閒置動畫與點擊動畫，不存在的角色退回大肥魚', () => {
+  const { listCharacters, resolveCharacter, scanCharacterAnimations } = require('../src/main/characters');
+  const characters = listCharacters(ROOT);
+  const folders = fs.readdirSync(path.join(ROOT, 'assets/characters'), { withFileTypes: true }).filter((d) => d.isDirectory());
+  assertEqual(characters.length, folders.length + 1, '角色數量（含大肥魚）');
+  assertEqual(characters[0].name, '大肥魚', '預設角色排第一');
+  for (const { id } of characters) {
+    const { idle, click } = scanCharacterAnimations(id, ROOT);
+    assert(idle.length > 0 && click.length > 0, `角色 ${id} 缺少閒置或點擊動畫`);
+    for (const item of [...idle, ...click]) assert(fs.existsSync(path.join(ROOT, item.path)), `找不到 ${item.path}`);
+  }
+  assertEqual(resolveCharacter('../../src', ROOT), 'default', '不存在的角色');
+});
+
+check('每個角色的動畫勾選分開儲存', () => {
+  const Module = require('module');
+  const originalLoad = Module._load;
+  const storePath = require.resolve('../src/shared/store');
+  const cached = require.cache[storePath];
+  delete require.cache[storePath];
+  let data = { animations: { idlePool: ['舊的勾選.webm'], clickPool: [] } };
+  Module._load = function load(request, ...rest) {
+    if (request === 'electron-store') return class { get(key) { return data[key]; } set(key, value) { data = { ...data, [key]: value }; } };
+    return originalLoad.call(this, request, ...rest);
+  };
+  try {
+    const store = require('../src/shared/store');
+    assertEqual(store.getAnimationConfig().idlePool[0], '舊的勾選.webm', '舊配置仍屬於大肥魚');
+    store.setCharacter('lili');
+    assertEqual(store.getAnimationConfig().idlePool.length, 0, '新角色預設全部啟用');
+    store.setAnimationConfig({ character: 'lili', idlePool: ['待機.webm'], clickPool: [] });
+    // 設定頁載入時還是大肥魚，之後才換角色：要存回大肥魚
+    store.setAnimationConfig({ character: 'default', idlePool: ['新的勾選.webm'], clickPool: [] });
+    assertEqual(store.getAnimationConfig().idlePool[0], '待機.webm', '栗栗的勾選');
+    store.setCharacter('default');
+    assertEqual(store.getAnimationConfig().idlePool[0], '新的勾選.webm', '大肥魚的勾選');
+  } finally {
+    Module._load = originalLoad;
+    delete require.cache[storePath];
+    if (cached) require.cache[storePath] = cached;
+  }
 });
 
 check('渲染行程頁面的資源引用存在', () => {
