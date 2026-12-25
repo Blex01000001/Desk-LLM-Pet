@@ -115,7 +115,7 @@ The code is released under the [MIT License](LICENSE), © 2026 isKage. It comes 
 The MIT License does **not** cover the character art. The animations come from [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet), and the character is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): give credit, do not use it commercially, and share adaptations under the same license. The app icon and screenshots show the same character, so treat them the same way.
 
 - **Original character, "溟月"**: [@上善无形](https://space.bilibili.com/4456176) on Bilibili
-- **DeepSeek whale maid version, "大肥鱼"**: [@ZipZipPipe](https://space.bilibili.com/4168597) on Bilibili
+- **DeepSeek whale maid version, "大肥魚"**: [@ZipZipPipe](https://space.bilibili.com/4168597) on Bilibili
 - **License statement**: [original post on Bilibili](https://www.bilibili.com/opus/1247156596114456581) (Chinese)
 
 This is a fan-made character, not an official DeepSeek one. dsh-pet also asks public derivative works to link to its repository. The source version of the files is recorded in [CREDITS.md](assets/animations/CREDITS.md).

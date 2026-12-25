@@ -1,9 +1,9 @@
 /**
- * LLM 对话窗口样式（插件自带）
- * DeepSeek 风格，支持多对话管理
+ * LLM 對話視窗樣式（外掛自帶）
+ * DeepSeek 風格，支援多對話管理
  */
 
-/* ====== CSS 变量 ====== */
+/* ====== CSS 變數 ====== */
 :root {
   --bg-primary: #1a1a2e;
   --bg-secondary: #16213e;
@@ -27,21 +27,21 @@
   --transition: 0.2s ease;
 }
 
-/* ====== 全局重置 ====== */
+/* ====== 全域重置 ====== */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
 html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Helvetica Neue', sans-serif;
   background: var(--bg-primary);
   color: var(--text-primary);
   font-size: 14px;
   line-height: 1.6;
 }
 
-/* ====== 标题栏 ====== */
+/* ====== 標題欄 ====== */
 #title-bar {
   display: flex;
   align-items: center;
@@ -71,14 +71,14 @@ body.platform-mac #title-btns { display: none; }
 .title-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
 .title-btn-close:hover { background: var(--danger); color: white; }
 
-/* ====== 主体布局 ====== */
+/* ====== 主體佈局 ====== */
 #app-container {
   display: flex;
   height: calc(100% - 40px);
   min-height: 0;
 }
 
-/* ====== 侧边栏 ====== */
+/* ====== 側邊欄 ====== */
 #sidebar {
   width: 240px;
   min-width: 200px;
@@ -134,14 +134,14 @@ body.platform-mac #title-btns { display: none; }
 
 .conv-empty { padding: 24px 16px; text-align: center; color: var(--text-muted); font-size: 13px; }
 
-/* ====== 主对话区域 ====== */
+/* ====== 主對話區域 ====== */
 #chat-area {
   flex: 1; min-width: 0; min-height: 0;
   display: flex; flex-direction: column;
   overflow: hidden;
 }
 
-/* 未配置 API Key 的提示条 */
+/* 未配置 API Key 的提示條 */
 .key-warning {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 10px 16px;
@@ -166,7 +166,7 @@ body.platform-mac #title-btns { display: none; }
 #messages-container::-webkit-scrollbar { width: 6px; }
 #messages-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 
-/* ====== 欢迎消息 ====== */
+/* ====== 歡迎訊息 ====== */
 .welcome-message {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 100%;
@@ -188,7 +188,7 @@ body.platform-mac #title-btns { display: none; }
 }
 .quick-btn:hover { background: var(--accent-light); border-color: var(--accent); color: var(--accent-hover); }
 
-/* ====== 消息气泡 ====== */
+/* ====== 訊息氣泡 ====== */
 .message {
   display: flex; gap: 12px; margin-bottom: 24px;
   animation: messageIn 0.3s ease-out;
@@ -221,7 +221,7 @@ body.platform-mac #title-btns { display: none; }
   border-color: rgba(239, 68, 68, 0.4); color: var(--danger);
 }
 
-/* Markdown 样式 */
+/* Markdown 樣式 */
 .message-content p { margin-bottom: 8px; }
 .message-content p:last-child { margin-bottom: 0; }
 .message-content code {
@@ -249,7 +249,7 @@ body.platform-mac #title-btns { display: none; }
 .message-action-btn:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--text-muted); }
 .message-action-btn.copied { color: var(--success); border-color: var(--success); }
 
-/* 系统提示（例如「已停止生成」） */
+/* 系統提示（例如「已停止生成」） */
 .message.notice { justify-content: center; margin-bottom: 16px; }
 .message.notice .notice-text {
   font-size: 12px; color: var(--text-muted); padding: 4px 12px;
@@ -269,7 +269,7 @@ body.platform-mac #title-btns { display: none; }
   30% { transform: translateY(-6px); opacity: 1; }
 }
 
-/* ====== 输入区域 ====== */
+/* ====== 輸入區域 ====== */
 #input-area {
   flex-shrink: 0;
   padding: 16px 24px;
@@ -310,7 +310,7 @@ body.platform-mac #title-btns { display: none; }
 }
 .hint-divider { color: var(--border); }
 
-/* ====== 重命名弹窗 ====== */
+/* ====== 重新命名彈窗 ====== */
 .modal {
   position: fixed; top: 0; left: 0; right: 0; bottom: 0;
   background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center;
@@ -342,7 +342,7 @@ body.platform-mac #title-btns { display: none; }
 .modal-actions .btn-secondary { background: var(--bg-hover); color: var(--text-secondary); }
 .modal-actions .btn-secondary:hover { background: var(--border); color: var(--text-primary); }
 
-/* ====== 响应式 ====== */
+/* ====== 響應式 ====== */
 @media (max-width: 600px) {
   #sidebar { display: none; }
   .message-content { max-width: 85%; }

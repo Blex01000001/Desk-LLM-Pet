@@ -1,9 +1,9 @@
 /**
- * 系统托盘管理
- * - 单击：直接显示/隐藏桌宠
- * - 右键/Ctrl+单击：弹出菜单
- * - 双击：显示桌宠
- * - 插件可通过 contributes.trayMenu 往菜单里加条目
+ * 系統匣管理
+ * - 單擊：直接顯示/隱藏桌寵
+ * - 右鍵/Ctrl+單擊：彈出選單
+ * - 雙擊：顯示桌寵
+ * - 外掛可透過 contributes.trayMenu 往選單里加條目
  */
 
 const { Tray, Menu, app, nativeImage } = require('electron');
@@ -11,7 +11,7 @@ const path = require('path');
 const { togglePetWindow, getPetWindow } = require('./pet-window');
 const { createSettingsWindow } = require('./settings-window');
 
-// 插件宿主按需加载：插件系统不可用时托盘菜单保持原样
+// 外掛宿主按需載入：外掛系統不可用時系統匣選單保持原樣
 let pluginManager = null;
 try {
   pluginManager = require('../plugins/plugin-manager');
@@ -22,7 +22,7 @@ try {
 let tray = null;
 const isMac = process.platform === 'darwin';
 
-/** 安全获取插件贡献的托盘菜单项（插件系统不可用时返回空数组） */
+/** 安全取得外掛貢獻的系統匣選單項（外掛系統不可用時返回空陣列） */
 function pluginTrayItems() {
   try {
     if (!pluginManager || typeof pluginManager.getPluginHost !== 'function') return [];
@@ -33,7 +33,7 @@ function pluginTrayItems() {
   }
 }
 
-/** 触发插件命令，失败只打日志，不影响托盘本身 */
+/** 觸發外掛命令，失敗只打日誌，不影響系統匣本身 */
 function runPluginCommand(pluginId, command) {
   if (!pluginManager || typeof pluginManager.getPluginHost !== 'function') return;
   const host = pluginManager.getPluginHost();
@@ -41,23 +41,23 @@ function runPluginCommand(pluginId, command) {
   Promise.resolve(host.runCommand(pluginId, command, { source: 'tray-menu' }))
     .then((result) => {
       if (result && result.success === false) {
-        console.warn('⚠️ 插件命令执行失败:', result.error);
+        console.warn('⚠️ 外掛命令執行失敗:', result.error);
       }
     })
-    .catch((e) => console.warn('⚠️ 插件命令异常:', e.message));
+    .catch((e) => console.warn('⚠️ 外掛命令異常:', e.message));
 }
 
 /**
- * 构建菜单（用于右键弹出）
+ * 構建選單（用於右鍵彈出）
  */
 function buildMenu() {
   const template = [
     {
-      label: '显示/隐藏桌宠',
+      label: '顯示/隱藏桌寵',
       click: () => togglePetWindow()
     },
     {
-      label: '立即查看 API 余额',
+      label: '立即檢視 API 餘額',
       click: () => {
         const petWin = getPetWindow();
         if (!petWin) return;
@@ -67,7 +67,7 @@ function buildMenu() {
     }
   ];
 
-  // 插件贡献的菜单项
+  // 外掛貢獻的選單項
   const items = pluginTrayItems();
   if (items.length > 0) {
     template.push({ type: 'separator' });
@@ -82,20 +82,20 @@ function buildMenu() {
   template.push(
     { type: 'separator' },
     {
-      label: '设置',
+      label: '設定',
       click: () => createSettingsWindow()
     },
     { type: 'separator' },
     {
-      label: '关于 DeskLLMPet',
+      label: '關於 DeskLLMPet',
       click: () => {
         const { dialog, shell } = require('electron');
         dialog.showMessageBox({
           type: 'info',
-          title: '关于 DeskLLMPet',
+          title: '關於 DeskLLMPet',
           message: `DeskLLMPet v${app.getVersion()}`,
-          detail: '一款支持 API 余额气泡、可插件化扩展的桌面宠物应用。\n\n基于 Electron 构建，支持 Windows 和 macOS。\n\n🔗 GitHub: https://github.com/isKage/desk-llm-pet',
-          buttons: ['确定', '访问 GitHub'],
+          detail: '一款支援 API 餘額氣泡、可外掛化擴充的桌面寵物應用。\n\n基於 Electron 構建，支援 Windows 和 macOS。\n\n🔗 GitHub: https://github.com/isKage/desk-llm-pet',
+          buttons: ['確定', '前往 GitHub'],
           defaultId: 0,
           cancelId: 0
         }).then(({ response }) => {
@@ -116,7 +116,7 @@ function buildMenu() {
 }
 
 /**
- * 创建系统托盘
+ * 建立系統匣
  */
 function createTray() {
   const iconPath = path.join(__dirname, '..', '..', 'assets', 'tray-icon.png');
@@ -128,10 +128,10 @@ function createTray() {
     tray = new Tray(createDefaultIcon());
   }
 
-  tray.setToolTip('DeskLLMPet - 桌面宠物 | 单击切换 | 右键菜单');
+  tray.setToolTip('DeskLLMPet - 桌面寵物 | 單擊切換 | 右鍵選單');
 
   if (isMac) {
-    // macOS：左键单击 → 切换桌宠显示
+    // macOS：左鍵單擊 → 切換桌寵顯示
     tray.on('click', () => {
       const petWin = getPetWindow();
       if (petWin && petWin.isVisible()) {
@@ -140,12 +140,12 @@ function createTray() {
         petWin.show();
       }
     });
-    // 右键 → 弹出菜单
+    // 右鍵 → 彈出選單
     tray.on('right-click', () => {
       tray.popUpContextMenu(buildMenu());
     });
   } else {
-    // Windows/Linux：设置右键菜单，左键单击切换
+    // Windows/Linux：設定右鍵選單，左鍵單擊切換
     tray.setContextMenu(buildMenu());
     tray.on('click', () => {
       const petWin = getPetWindow();
@@ -157,7 +157,7 @@ function createTray() {
     });
   }
 
-  // 双击托盘 → 显示桌宠
+  // 雙擊系統匣 → 顯示桌寵
   tray.on('double-click', () => {
     const petWin = getPetWindow();
     if (petWin && !petWin.isVisible()) {
@@ -169,7 +169,7 @@ function createTray() {
 }
 
 /**
- * 生成默认托盘图标
+ * 生成預設系統匣圖示
  */
 function createDefaultIcon() {
   const size = 16;
@@ -195,8 +195,8 @@ function createDefaultIcon() {
 function getTray() { return tray; }
 
 /**
- * 刷新托盘菜单（插件安装/卸载/启用后调用）。
- * macOS 的右键菜单每次都是 popUpContextMenu(buildMenu())，无需刷新；
+ * 重新整理系統匣選單（外掛安裝/解除安裝/啟用後呼叫）。
+ * macOS 的右鍵選單每次都是 popUpContextMenu(buildMenu())，無需重新整理；
  * Windows 需要重新 setContextMenu。
  */
 function refreshTrayMenu() {
@@ -204,7 +204,7 @@ function refreshTrayMenu() {
   try {
     tray.setContextMenu(buildMenu());
   } catch (e) {
-    // 托盘已销毁时忽略
+    // 系統匣已銷毀時忽略
   }
 }
 

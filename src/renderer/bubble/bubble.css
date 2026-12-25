@@ -1,6 +1,6 @@
 /**
- * 气泡窗口样式
- * 独立透明窗口，所有尺寸都由 --bubble-scale 缩放，方便用户调大小
+ * 氣泡視窗樣式
+ * 獨立透明視窗，所有尺寸都由 --bubble-scale 縮放，方便使用者調大小
  */
 
 * {
@@ -17,10 +17,10 @@ html, body {
   user-select: none;
   -webkit-user-select: none;
   cursor: default;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
 }
 
-/* 外层留出阴影与尾巴的空间 */
+/* 外層留出陰影與尾巴的空間 */
 body {
   padding: calc(10px * var(--bubble-scale, 1)) calc(10px * var(--bubble-scale, 1))
            calc(20px * var(--bubble-scale, 1));
@@ -39,7 +39,7 @@ body {
   display: none;
 }
 
-/* 指向宠物的尾巴 */
+/* 指向寵物的尾巴 */
 .bubble-tail {
   position: absolute;
   left: 50%;
@@ -52,7 +52,7 @@ body {
   border-top: calc(8px * var(--s)) solid rgba(24, 28, 50, 0.97);
 }
 
-/* ====== 普通文字气泡 ====== */
+/* ====== 普通文字氣泡 ====== */
 .text-bubble {
   max-width: calc(240px * var(--s));
   padding: calc(8px * var(--s)) calc(16px * var(--s));
@@ -74,7 +74,7 @@ body {
   display: none;
 }
 
-/* ====== 余额卡片 ====== */
+/* ====== 餘額卡片 ====== */
 .balance-card {
   min-width: calc(196px * var(--s));
   max-width: calc(268px * var(--s));
@@ -174,7 +174,7 @@ body {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* ====== 跟随系统浅色 ====== */
+/* ====== 跟隨系統淺色 ====== */
 @media (prefers-color-scheme: light) {
   .text-bubble {
     background: rgba(255, 255, 255, 0.95);

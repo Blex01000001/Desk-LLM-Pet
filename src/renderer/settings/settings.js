@@ -1,10 +1,10 @@
 /**
- * 设置窗口逻辑
- * 处理 API 余额配置、动画选择、宠物设置等的可视化配置
- * 插件设置面板（contributes.settings）由插件系统动态追加
+ * 設定視窗邏輯
+ * 處理 API 餘額配置、動畫選擇、寵物設定等的視覺化配置
+ * 外掛設定面板（contributes.settings）由外掛系統動態追加
  */
 
-// ====== 状态管理 ======
+// ====== 狀態管理 ======
 const state = {
   config: {
     llm: {},
@@ -22,7 +22,7 @@ const elements = {};
 
 // ====== 初始化 ======
 async function init() {
-  // 平台检测
+  // 平台檢測
   const isMac = navigator.userAgent.includes('Mac');
   document.body.className = isMac ? 'platform-mac' : 'platform-win';
 
@@ -32,7 +32,7 @@ async function init() {
   setupEventListeners();
   populateForms();
 
-  // 显示当前运行的代码目录与版本，方便确认「跑的是哪份代码」
+  // 顯示當前執行的程式碼目錄與版本，方便確認「跑的是哪份程式碼」
   try {
     const paths = await window.settingsAPI.getAppPath();
     const el = document.getElementById('about-code-root');
@@ -41,16 +41,16 @@ async function init() {
     if (versionEl && paths && paths.version) versionEl.textContent = `v${paths.version}`;
   } catch (e) { /* 忽略 */ }
 
-  // 插件设置面板（没有插件时什么都不做）
+  // 外掛設定面板（沒有外掛時什麼都不做）
   await renderPluginSections();
-  // 插件安装/管理页
+  // 外掛安裝/管理頁
   await initPluginManagement();
 
-  console.log('⚙️ 设置窗口已就绪');
+  console.log('⚙️ 設定視窗已就緒');
 }
 
 /**
- * 缓存所有 DOM 元素
+ * 快取所有 DOM 元素
  */
 function cacheElements() {
   elements.btnClose = document.getElementById('btn-close');
@@ -64,14 +64,14 @@ function cacheElements() {
   elements.btnSaveApi = document.getElementById('btn-save-api');
   elements.apiTestResult = document.getElementById('api-test-result');
 
-  // 动画配置
+  // 動畫配置
   elements.idleAnimList = document.getElementById('idle-anim-list');
   elements.clickAnimList = document.getElementById('click-anim-list');
   elements.btnSelectAllIdle = document.getElementById('btn-select-all-idle');
   elements.btnSelectAllClick = document.getElementById('btn-select-all-click');
   elements.btnSaveAnimations = document.getElementById('btn-save-animations');
 
-  // 宠物设置
+  // 寵物設定
   elements.petOpacity = document.getElementById('pet-opacity');
   elements.opacityValue = document.getElementById('opacity-value');
   elements.petScale = document.getElementById('pet-scale');
@@ -79,7 +79,7 @@ function cacheElements() {
   elements.petAutoStart = document.getElementById('pet-auto-start');
   elements.btnSavePet = document.getElementById('btn-save-pet');
 
-  // 窗口裁剪
+  // 視窗裁剪
   elements.crop = document.getElementById('pet-crop');
   elements.cropValue = document.getElementById('crop-value');
   elements.cropX = document.getElementById('pet-crop-x');
@@ -88,7 +88,7 @@ function cacheElements() {
   elements.cropYValue = document.getElementById('crop-y-value');
   elements.btnResetCrop = document.getElementById('btn-reset-crop');
 
-  // 气泡
+  // 氣泡
   elements.bubbleScale = document.getElementById('bubble-scale');
   elements.bubbleScaleValue = document.getElementById('bubble-scale-value');
   elements.bubbleOffsetX = document.getElementById('bubble-offset-x');
@@ -98,14 +98,14 @@ function cacheElements() {
   elements.btnPreviewBubble = document.getElementById('btn-preview-bubble');
   elements.btnResetBubble = document.getElementById('btn-reset-bubble');
 
-  // 余额气泡
+  // 餘額氣泡
   elements.balanceEnabled = document.getElementById('balance-enabled');
   elements.balanceInterval = document.getElementById('balance-interval');
   elements.balancePhrases = document.getElementById('balance-phrases');
   elements.balancePhrasesHint = document.getElementById('balance-phrases-hint');
   elements.btnPreviewPhrase = document.getElementById('btn-preview-phrase');
 
-  // 插件管理
+  // 外掛管理
   elements.pluginDropzone = document.getElementById('plugin-dropzone');
   elements.pluginUserDir = document.getElementById('plugin-user-dir');
   elements.btnInstallPlugin = document.getElementById('btn-install-plugin');
@@ -124,7 +124,7 @@ function cacheElements() {
 }
 
 /**
- * 加载所有配置
+ * 載入所有配置
  */
 async function loadAllConfig() {
   try {
@@ -138,13 +138,13 @@ async function loadAllConfig() {
     state.selectedIdle = config.animations.idlePool || [];
     state.selectedClick = config.animations.clickPool || [];
   } catch (e) {
-    console.error('加载配置失败:', e);
+    console.error('載入配置失敗:', e);
   }
 }
 
 /**
- * 设置标签导航
- * 用事件委托实现：插件可以在初始化后动态追加标签页，无需重新绑定
+ * 設定標籤導航
+ * 用事件委託實現：外掛可以在初始化後動態追加標籤頁，無需重新繫結
  */
 function setupTabNavigation() {
   const nav = document.getElementById('tab-nav');
@@ -156,7 +156,7 @@ function setupTabNavigation() {
   });
 }
 
-/** 切换到指定标签页（tabName 与面板 id 的 tab- 前缀对应） */
+/** 切換到指定標籤頁（tabName 與面板 id 的 tab- 前綴對應） */
 function switchTab(tabName) {
   document.querySelectorAll('#tab-nav .tab-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.tab === tabName);
@@ -167,13 +167,13 @@ function switchTab(tabName) {
 }
 
 /**
- * 设置事件监听器
+ * 設定事件監聽器
  */
 function setupEventListeners() {
-  // 标题栏
+  // 標題欄
   elements.btnClose.addEventListener('click', () => window.settingsAPI.closeWindow());
 
-  // 显示/隐藏 API Key
+  // 顯示/隱藏 API Key
   elements.toggleApiKey.addEventListener('click', () => {
     const input = elements.apiKey;
     if (input.type === 'password') {
@@ -185,23 +185,23 @@ function setupEventListeners() {
     }
   });
 
-  // 保存 API 配置
+  // 儲存 API 配置
   elements.btnSaveApi.addEventListener('click', () => saveApiConfig(true));
 
-  // 测试 API 连接（查询余额）
+  // 測試 API 連線（查詢餘額）
   elements.btnTestApi.addEventListener('click', testApiConnection);
 
-  // 宠物透明度
+  // 寵物透明度
   elements.petOpacity.addEventListener('input', () => {
     elements.opacityValue.textContent = Math.round(elements.petOpacity.value * 100) + '%';
   });
 
-  // 宠物大小
+  // 寵物大小
   elements.petScale.addEventListener('input', () => {
     elements.scaleValue.textContent = parseFloat(elements.petScale.value).toFixed(1) + 'x';
   });
 
-  // 窗口裁剪：拖动即时预览（防抖写盘）
+  // 視窗裁剪：拖動即時預覽（防抖寫盤）
   elements.crop.addEventListener('input', () => {
     elements.cropValue.textContent = Math.round(parseFloat(elements.crop.value) * 100) + '%';
     queueCropPreview();
@@ -224,7 +224,7 @@ function setupEventListeners() {
     queueCropPreview(0);
   });
 
-  // 气泡大小 / 位置：即时生效（防抖写盘）
+  // 氣泡大小 / 位置：即時生效（防抖寫盤）
   elements.bubbleScale.addEventListener('input', () => {
     elements.bubbleScaleValue.textContent = parseFloat(elements.bubbleScale.value).toFixed(2) + 'x';
     queueBubblePreview();
@@ -250,14 +250,14 @@ function setupEventListeners() {
     queueBubblePreview(0);
   });
 
-  // 保存宠物设置
+  // 儲存寵物設定
   elements.btnSavePet.addEventListener('click', savePetConfig);
 
-  // 双击自定义语句：开关联动提示 + 预览
+  // 雙擊自訂語句：開關聯動提示 + 預覽
   elements.balanceEnabled.addEventListener('change', updatePhraseHint);
   elements.btnPreviewPhrase.addEventListener('click', previewPhrase);
 
-  // 关于页面 GitHub 链接
+  // 關於頁面 GitHub 連結
   const githubLink = document.getElementById('about-github-link');
   if (githubLink) {
     githubLink.addEventListener('click', (e) => {
@@ -266,14 +266,14 @@ function setupEventListeners() {
     });
   }
 
-  // 动画配置按钮
+  // 動畫配置按鈕
   elements.btnSaveAnimations.addEventListener('click', saveAnimationConfig);
   if (elements.btnSelectAllIdle) elements.btnSelectAllIdle.addEventListener('click', () => selectAllAnimations('idle'));
   if (elements.btnSelectAllClick) elements.btnSelectAllClick.addEventListener('click', () => selectAllAnimations('click'));
 }
 
 /**
- * 填充表单
+ * 填充表單
  */
 function populateForms() {
   const { llm = {}, balance = {}, pet = {} } = state.config || {};
@@ -283,24 +283,24 @@ function populateForms() {
   elements.apiKey.value = llm.apiKey || '';
   elements.balanceEndpoint.value = llm.balanceEndpoint || '';
 
-  // 余额气泡
+  // 餘額氣泡
   elements.balanceEnabled.checked = balance.enabled !== false;
   elements.balanceInterval.value = Number.isFinite(Number(balance.intervalMinutes))
     ? Number(balance.intervalMinutes) : 30;
-  // 双击自定义语句（每行一句）
+  // 雙擊自訂語句（每行一句）
   elements.balancePhrases.value = Array.isArray(balance.customPhrases)
     ? balance.customPhrases.join('\n')
     : '';
   updatePhraseHint();
 
-  // 宠物设置
+  // 寵物設定
   elements.petOpacity.value = pet.opacity || 1;
   elements.opacityValue.textContent = Math.round((pet.opacity || 1) * 100) + '%';
   elements.petScale.value = pet.scale || 1;
   elements.scaleValue.textContent = (pet.scale || 1).toFixed(1) + 'x';
   elements.petAutoStart.checked = pet.autoStart === true;
 
-  // 窗口裁剪
+  // 視窗裁剪
   const crop = Number.isFinite(Number(pet.crop)) ? Number(pet.crop) : 0.55;
   elements.crop.value = String(crop);
   elements.cropValue.textContent = Math.round(crop * 100) + '%';
@@ -311,7 +311,7 @@ function populateForms() {
   elements.cropY.value = String(offsetY);
   elements.cropYValue.textContent = Math.round(offsetY) + '%';
 
-  // 气泡
+  // 氣泡
   const bubble = state.config.bubble || {};
   const bubbleScale = Number.isFinite(Number(bubble.scale)) ? Number(bubble.scale) : 1;
   elements.bubbleScale.value = String(bubbleScale);
@@ -323,13 +323,13 @@ function populateForms() {
   elements.bubbleOffsetY.value = String(bubbleY);
   elements.bubbleYValue.textContent = Math.round(bubbleY) + 'px';
 
-  // 动画列表
+  // 動畫列表
   renderAnimationList('idle');
   renderAnimationList('click');
 }
 
 /**
- * 渲染动画列表
+ * 渲染動畫列表
  */
 function renderAnimationList(type) {
   const listEl = type === 'idle' ? elements.idleAnimList : elements.clickAnimList;
@@ -338,8 +338,8 @@ function renderAnimationList(type) {
 
   if (animations.length === 0) {
     listEl.innerHTML = `<div class="anim-empty">
-      📁 暂无动画文件<br>
-      <small>添加 .webm 动画后重新打开设置页即可看到</small>
+      📁 暫無動畫檔案<br>
+      <small>新增 .webm 動畫後重新開啟設定頁即可看到</small>
     </div>`;
     return;
   }
@@ -352,20 +352,20 @@ function renderAnimationList(type) {
                value="${escapeAttr(anim.name)}"
                data-type="${escapeAttr(type)}"
                ${isChecked ? 'checked' : ''}>
-        <span class="anim-item-name">🎬 ${escapeHtml(anim.name)}</span>
-        <button class="anim-item-preview" data-path="${escapeAttr(anim.path)}">预览</button>
+        <span class="anim-item-name">🎬 ${escapeHtml(toAnimationDisplayName(anim.name))}</span>
+        <button class="anim-item-preview" data-path="${escapeAttr(anim.path)}">預覽</button>
       </div>
     `;
   }).join('');
 
-  // 绑定复选框事件
+  // 繫結核取方塊事件
   listEl.querySelectorAll('input[type="checkbox"]').forEach(cb => {
     cb.addEventListener('change', () => updateSelectedAnimations(type));
   });
 }
 
 /**
- * 更新选中的动画列表
+ * 更新選中的動畫列表
  */
 function updateSelectedAnimations(type) {
   const listEl = type === 'idle' ? elements.idleAnimList : elements.clickAnimList;
@@ -380,7 +380,7 @@ function updateSelectedAnimations(type) {
 }
 
 /**
- * 全选/取消全选
+ * 全選/取消全選
  */
 function selectAllAnimations(type) {
   const listEl = type === 'idle' ? elements.idleAnimList : elements.clickAnimList;
@@ -395,24 +395,24 @@ function selectAllAnimations(type) {
 }
 
 /**
- * 添加动画文件
+ * 新增動畫檔案
  */
 async function addAnimationFile(type) {
   try {
     const result = await window.settingsAPI.selectAnimationFile();
     if (result.canceled || !result.filePaths || result.filePaths.length === 0) return;
 
-    // 这里只是通知用户需要手动复制文件
-    alert('请把选中的 .webm 文件添加到动画目录，然后重新打开设置页。');
+    // 這裡只是通知使用者需要手動複製檔案
+    alert('請把選中的 .webm 檔案新增到動畫目錄，然後重新開啟設定頁。');
   } catch (e) {
-    console.error('选择文件失败:', e);
+    console.error('選擇檔案失敗:', e);
   }
 }
 
 /**
- * 保存 API 配置
- * @param {boolean} [notify] 是否弹出保存成功提示
- * @returns {Promise<boolean>} 是否保存成功
+ * 儲存 API 配置
+ * @param {boolean} [notify] 是否彈出儲存成功提示
+ * @returns {Promise<boolean>} 是否儲存成功
  */
 async function saveApiConfig(notify = true) {
   const config = {
@@ -423,27 +423,27 @@ async function saveApiConfig(notify = true) {
 
   try {
     await window.settingsAPI.setLLMConfig(config);
-    if (notify) showToast('✅ API 配置已保存');
+    if (notify) showToast('✅ API 配置已儲存');
     return true;
   } catch (e) {
-    showToast('❌ 保存失败: ' + e.message);
+    showToast('❌ 儲存失敗: ' + e.message);
     return false;
   }
 }
 
 /**
- * 测试 API 连接（通过查询余额验证 Key 是否可用）
+ * 測試 API 連線（透過查詢餘額驗證 Key 是否可用）
  */
 async function testApiConnection() {
   const resultEl = elements.apiTestResult;
   resultEl.classList.remove('hidden', 'success', 'error');
-  resultEl.textContent = '⏳ 正在测试连接...';
+  resultEl.textContent = '⏳ 正在測試連線...';
   resultEl.className = 'test-result';
 
-  // 先保存配置，保证用最新参数测试
+  // 先儲存配置，保證用最新參數測試
   const saved = await saveApiConfig(false);
   if (!saved) {
-    resultEl.textContent = '❌ 保存配置失败，请重试';
+    resultEl.textContent = '❌ 儲存配置失敗，請重試';
     resultEl.className = 'test-result error';
     return;
   }
@@ -451,22 +451,22 @@ async function testApiConnection() {
   try {
     const response = await window.settingsAPI.getApiBalance();
     if (response && response.success) {
-      // response.text 形如 "💰 API 余额\n¥110.00"，这里只取余额明细
+      // response.text 形如 "💰 API 餘額\n¥110.00"，這裡只取餘額明細
       const detail = String(response.text || '').split('\n').slice(1).join(' / ').trim();
-      resultEl.textContent = detail ? `✅ 连接成功！当前余额：${detail}` : '✅ 连接成功！API Key 可用';
+      resultEl.textContent = detail ? `✅ 連線成功！當前餘額：${detail}` : '✅ 連線成功！API Key 可用';
       resultEl.className = 'test-result success';
     } else {
-      resultEl.textContent = '❌ 连接失败: ' + ((response && response.error) || '未知错误');
+      resultEl.textContent = '❌ 連線失敗: ' + ((response && response.error) || '未知錯誤');
       resultEl.className = 'test-result error';
     }
   } catch (e) {
-    resultEl.textContent = '❌ 连接失败: ' + e.message;
+    resultEl.textContent = '❌ 連線失敗: ' + e.message;
     resultEl.className = 'test-result error';
   }
 }
 
 /**
- * 保存动画配置
+ * 儲存動畫配置
  */
 async function saveAnimationConfig() {
   const config = {
@@ -476,14 +476,14 @@ async function saveAnimationConfig() {
 
   try {
     await window.settingsAPI.setAnimationConfig(config);
-    showToast('✅ 动画配置已保存');
+    showToast('✅ 動畫配置已儲存');
   } catch (e) {
-    showToast('❌ 保存失败: ' + e.message);
+    showToast('❌ 儲存失敗: ' + e.message);
   }
 }
 
 /**
- * 画面裁剪即时预览（防抖，避免拖动滑块时频繁写盘）
+ * 畫面裁剪即時預覽（防抖，避免拖動滑桿時頻繁寫盤）
  */
 let cropPreviewTimer = null;
 function queueCropPreview(delay = 120) {
@@ -493,12 +493,12 @@ function queueCropPreview(delay = 120) {
     try {
       await window.settingsAPI.setPetConfig(readCropConfig());
     } catch (e) {
-      console.error('裁剪预览失败:', e);
+      console.error('裁剪預覽失敗:', e);
     }
   }, delay);
 }
 
-/** 读取窗口裁剪表单值 */
+/** 讀取視窗裁剪表單值 */
 function readCropConfig() {
   const crop = Math.min(1, Math.max(0.25, parseFloat(elements.crop.value) || 0.55));
   const offsetX = Math.min(40, Math.max(-40, parseFloat(elements.cropX.value) || 0));
@@ -507,7 +507,7 @@ function readCropConfig() {
 }
 
 /**
- * 气泡大小 / 位置即时预览（防抖）
+ * 氣泡大小 / 位置即時預覽（防抖）
  */
 let bubblePreviewTimer = null;
 function queueBubblePreview(delay = 120) {
@@ -517,12 +517,12 @@ function queueBubblePreview(delay = 120) {
     try {
       await window.settingsAPI.setBubbleConfig(readBubbleConfig());
     } catch (e) {
-      console.error('气泡预览失败:', e);
+      console.error('氣泡預覽失敗:', e);
     }
   }, delay);
 }
 
-/** 读取气泡表单值 */
+/** 讀取氣泡表單值 */
 function readBubbleConfig() {
   const scale = Math.min(1.6, Math.max(0.6, parseFloat(elements.bubbleScale.value) || 1));
   const offsetX = Math.min(200, Math.max(-200, parseFloat(elements.bubbleOffsetX.value) || 0));
@@ -531,7 +531,7 @@ function readBubbleConfig() {
 }
 
 /**
- * 读取「双击自定义语句」输入框（每行一句，忽略空行）
+ * 讀取「雙擊自訂語句」輸入框（每行一句，忽略空行）
  * @returns {string[]}
  */
 function readCustomPhrases() {
@@ -541,32 +541,32 @@ function readCustomPhrases() {
     .filter((line) => line.length > 0);
 }
 
-/** 根据余额气泡开关更新自定义语句的提示与样式 */
+/** 根據餘額氣泡開關更新自訂語句的提示與樣式 */
 function updatePhraseHint() {
   const enabled = elements.balanceEnabled.checked;
   elements.balancePhrases.classList.toggle('inactive', enabled);
   elements.balancePhrasesHint.textContent = enabled
-    ? '启用余额气泡时，这些语句暂不生效。'
-    : '双击桌宠时随机展示其中一句；留空则使用内置语句。';
+    ? '啟用餘額氣泡時，這些語句暫不生效。'
+    : '雙擊桌寵時隨機展示其中一句；留空則使用內建語句。';
 }
 
-/** 预览一句自定义语句（随机挑一句，未保存也能看效果） */
+/** 預覽一句自訂語句（隨機挑一句，未儲存也能看效果） */
 function previewPhrase() {
   const phrases = readCustomPhrases();
   if (phrases.length === 0) {
-    showToast('先写一句自定义语句再预览吧');
+    showToast('先寫一句自訂語句再預覽吧');
     return;
   }
   const text = phrases[Math.floor(Math.random() * phrases.length)];
   window.settingsAPI.previewPhrase(text).then((result) => {
     if (result && result.success === false) {
-      showToast(result.reason === 'pet-hidden' ? '桌宠已隐藏，先显示桌宠再预览' : '预览失败，请稍后再试');
+      showToast(result.reason === 'pet-hidden' ? '桌寵已隱藏，先顯示桌寵再預覽' : '預覽失敗，請稍後再試');
     }
-  }).catch(() => { /* 预览失败不影响保存 */ });
+  }).catch(() => { /* 預覽失敗不影響儲存 */ });
 }
 
 /**
- * 保存宠物设置 + 余额气泡设置
+ * 儲存寵物設定 + 餘額氣泡設定
  */
 async function savePetConfig() {
   const config = {
@@ -590,14 +590,14 @@ async function savePetConfig() {
     await window.settingsAPI.setBubbleConfig(readBubbleConfig());
     elements.balanceInterval.value = intervalMinutes;
     updatePhraseHint();
-    showToast('✅ 宠物设置已保存');
+    showToast('✅ 寵物設定已儲存');
   } catch (e) {
-    showToast('❌ 保存失败: ' + e.message);
+    showToast('❌ 儲存失敗: ' + e.message);
   }
 }
 
 /**
- * 显示 Toast 提示
+ * 顯示 Toast 提示
  */
 function showToast(message) {
   // 移除已有的 toast
@@ -633,7 +633,7 @@ function showToast(message) {
 }
 
 /**
- * HTML 转义
+ * HTML 轉義
  */
 function escapeHtml(text) {
   const div = document.createElement('div');
@@ -641,7 +641,7 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
-/** HTML 属性转义（转义引号，避免拼进属性时逃逸） */
+/** HTML 屬性轉義（轉義引號，避免拼進屬性時逃逸） */
 function escapeAttr(text) {
   return escapeHtml(text)
     .replace(/"/g, '&quot;')
@@ -649,25 +649,25 @@ function escapeAttr(text) {
 }
 
 // ============================================================================
-// 插件设置面板（contributes.settings）
-// 插件通过在 plugin.json 里声明字段，由这里渲染成通用表单；
-// 没有任何插件时，以下逻辑完全不执行，设置页与原来完全一致
+// 外掛設定面板（contributes.settings）
+// 外掛透過在 plugin.json 裡宣告欄位，由這裡渲染成通用表單；
+// 沒有任何外掛時，以下邏輯完全不執行，設定頁與原來完全一致
 // ============================================================================
 
 const PLUGIN_FIELD_TYPES = ['text', 'password', 'number', 'boolean', 'textarea', 'select'];
 
-/** 字段 id：只包含安全字符，可直接用于 getElementById */
+/** 欄位 id：只包含安全字元，可直接用於 getElementById */
 function pluginFieldId(pluginId, key) {
   return `plugin-${pluginId}-${key}`;
 }
 
-// 清空动态插件设置标签/面板（卸载或重载后避免重复）
+// 清空動態外掛設定標籤/面板（解除安裝或重新載入後避免重複）
 function clearPluginSections() {
   document.querySelectorAll('#tab-nav .tab-btn[data-plugin-tab="1"]').forEach((el) => el.remove());
   document.querySelectorAll('#tab-content .tab-panel[data-plugin-tab="1"]').forEach((el) => el.remove());
 }
 
-/** 拉取所有插件的设置面板并插入到标签栏（可重复调用，自动去重） */
+/** 拉取所有外掛的設定面板並插入到標籤欄（可重複呼叫，自動去重） */
 async function renderPluginSections() {
   if (typeof window.settingsAPI.getPluginSettingsSections !== 'function') return;
 
@@ -678,7 +678,7 @@ async function renderPluginSections() {
   try {
     sections = await window.settingsAPI.getPluginSettingsSections();
   } catch (e) {
-    console.warn('插件设置加载失败（不影响本体）:', e.message);
+    console.warn('外掛設定載入失敗（不影響本體）:', e.message);
     if (activeTab.startsWith('plugin-')) switchTab('plugins');
     return;
   }
@@ -691,7 +691,7 @@ async function renderPluginSections() {
   const content = document.getElementById('tab-content');
   if (!nav || !content) return;
 
-  // 插件设置标签统一插到「关于」前面，保持使用类标签在前、插件配置在后
+  // 外掛設定標籤統一插到「關於」前面，保持使用類標籤在前、外掛配置在後
   const aboutBtn = nav.querySelector('.tab-btn[data-tab="about"]');
   const aboutPanel = document.getElementById('tab-about');
 
@@ -716,20 +716,20 @@ async function renderPluginSections() {
     try {
       await bindPluginPanel(section, panel);
     } catch (e) {
-      console.warn(`插件设置面板初始化失败 [${section.pluginId}]:`, e.message);
+      console.warn(`外掛設定面板初始化失敗 [${section.pluginId}]:`, e.message);
     }
   }
 
-  // 之前停留的插件标签：还在就重新激活，被卸载了就回到插件管理页
+  // 之前停留的外掛標籤：還在就重新啟用，被解除安裝了就回到外掛管理頁
   if (activeTab.startsWith('plugin-')) {
     if (document.getElementById(`tab-${activeTab}`)) switchTab(activeTab);
     else switchTab('plugins');
   }
 
-  console.log(`🧩 已加载 ${sections.length} 个插件设置面板`);
+  console.log(`🧩 已載入 ${sections.length} 個外掛設定面板`);
 }
 
-/** 生成插件设置面板的 HTML */
+/** 生成外掛設定面板的 HTML */
 function buildPluginPanelHtml(section) {
   const fields = (Array.isArray(section.fields) ? section.fields : [])
     .filter((field) => field && typeof field.key === 'string' && PLUGIN_FIELD_TYPES.includes(field.type))
@@ -795,20 +795,20 @@ function buildPluginPanelHtml(section) {
     <p class="setting-desc">${escapeHtml(section.description || '')}</p>
     ${fields}
     <div class="form-actions">
-      <button class="btn btn-primary" data-plugin-save="1">💾 保存</button>
+      <button class="btn btn-primary" data-plugin-save="1">💾 儲存</button>
       ${actions}
     </div>
     <div class="test-result hidden" data-plugin-result="1"></div>
   </div>`;
 }
 
-/** 填充已保存的值并绑定按钮 */
+/** 填充已儲存的值並繫結按鈕 */
 async function bindPluginPanel(section, panel) {
   let values = {};
   try {
     values = (await window.settingsAPI.getPluginSettings(section.pluginId)) || {};
   } catch (e) {
-    console.warn(`读取插件设置失败 [${section.pluginId}]:`, e.message);
+    console.warn(`讀取外掛設定失敗 [${section.pluginId}]:`, e.message);
   }
 
   for (const field of section.fields || []) {
@@ -828,7 +828,7 @@ async function bindPluginPanel(section, panel) {
   });
 }
 
-/** 读取面板上的表单值 */
+/** 讀取面板上的表單值 */
 function collectPluginValues(section, panel) {
   const values = {};
   for (const field of section.fields || []) {
@@ -850,18 +850,18 @@ async function savePluginSettings(section, panel) {
   try {
     const result = await window.settingsAPI.setPluginSettings(section.pluginId, collectPluginValues(section, panel));
     if (result && result.success) {
-      showToast('✅ 插件设置已保存');
-      showPluginResult(panel, true, '✅ 已保存');
+      showToast('✅ 外掛設定已儲存');
+      showPluginResult(panel, true, '✅ 已儲存');
     } else {
-      showPluginResult(panel, false, `❌ 保存失败：${(result && result.error) || '未知错误'}`);
+      showPluginResult(panel, false, `❌ 儲存失敗：${(result && result.error) || '未知錯誤'}`);
     }
   } catch (e) {
-    showPluginResult(panel, false, `❌ 保存失败：${e.message}`);
+    showPluginResult(panel, false, `❌ 儲存失敗：${e.message}`);
   }
 }
 
 async function runPluginAction(section, panel, actionId) {
-  showPluginResult(panel, true, '⏳ 执行中...');
+  showPluginResult(panel, true, '⏳ 執行中...');
   try {
     const result = await window.settingsAPI.runPluginSettingsAction(
       section.pluginId,
@@ -869,9 +869,9 @@ async function runPluginAction(section, panel, actionId) {
       collectPluginValues(section, panel)
     );
     const ok = !!(result && result.success);
-    showPluginResult(panel, ok, (result && (result.message || result.error)) || (ok ? '✅ 完成' : '❌ 执行失败'));
+    showPluginResult(panel, ok, (result && (result.message || result.error)) || (ok ? '✅ 完成' : '❌ 執行失敗'));
   } catch (e) {
-    showPluginResult(panel, false, `❌ 执行失败：${e.message}`);
+    showPluginResult(panel, false, `❌ 執行失敗：${e.message}`);
   }
 }
 
@@ -884,7 +884,7 @@ function showPluginResult(panel, ok, text) {
 
 
 // ============================================================================
-// 插件管理（安装 / 启用 / 卸载 / 重新扫描）
+// 外掛管理（安裝 / 啟用 / 解除安裝 / 重新掃描）
 // ============================================================================
 
 state.plugins = [];
@@ -894,7 +894,7 @@ state.pluginModalAction = null;
 let pluginRefreshTimer = null;
 let pluginRefreshSeq = 0;
 
-/** 初始化插件管理页：绑定事件、加载列表、监听插件变化 */
+/** 初始化外掛管理頁：繫結事件、載入列表、監聽外掛變化 */
 async function initPluginManagement() {
   if (!elements.pluginList) return;
   bindPluginManagement();
@@ -904,16 +904,16 @@ async function initPluginManagement() {
   }
 }
 
-/** 插件变化后防抖刷新，避免重载期间多次拉取 */
+/** 外掛變化後防抖重新整理，避免重新載入期間多次拉取 */
 function schedulePluginRefresh() {
   if (pluginRefreshTimer) clearTimeout(pluginRefreshTimer);
   pluginRefreshTimer = setTimeout(() => {
     pluginRefreshTimer = null;
-    refreshPluginUi().catch(() => { /* 页面关闭时忽略 */ });
+    refreshPluginUi().catch(() => { /* 頁面關閉時忽略 */ });
   }, 200);
 }
 
-/** 刷新插件列表 + 插件设置标签（用序号丢弃过期的并发刷新） */
+/** 重新整理外掛列表 + 外掛設定標籤（用序號丟棄過期的並行重新整理） */
 async function refreshPluginUi() {
   const seq = ++pluginRefreshSeq;
   await refreshPluginList(seq);
@@ -921,7 +921,7 @@ async function refreshPluginUi() {
   await renderPluginSections();
 }
 
-/** 拉取插件目录、路径并渲染列表 */
+/** 拉取外掛目錄、路徑並渲染列表 */
 async function refreshPluginList(seq) {
   if (!elements.pluginList) return;
   try {
@@ -933,42 +933,42 @@ async function refreshPluginList(seq) {
     state.plugins = Array.isArray(plugins) ? plugins : [];
     state.pluginPaths = paths || {};
     if (elements.pluginUserDir) {
-      elements.pluginUserDir.textContent = `插件目录：${state.pluginPaths.userPluginsDir || '未知'}`;
+      elements.pluginUserDir.textContent = `外掛目錄：${state.pluginPaths.userPluginsDir || '未知'}`;
     }
     renderPluginList();
   } catch (e) {
-    console.warn('读取插件列表失败:', e.message);
-    elements.pluginList.innerHTML = `<div class="plugin-empty">插件列表读取失败：${escapeHtml(e.message)}</div>`;
+    console.warn('讀取外掛列表失敗:', e.message);
+    elements.pluginList.innerHTML = `<div class="plugin-empty">外掛列表讀取失敗：${escapeHtml(e.message)}</div>`;
   }
 }
 
-/** 渲染插件卡片列表 */
+/** 渲染外掛卡片列表 */
 function renderPluginList() {
   const list = elements.pluginList;
   if (!list) return;
   if (!state.plugins.length) {
     list.innerHTML = `<div class="plugin-empty">
-      🧩 还没有插件<br>
-      <small>下载 .dlmpet 后点「选择插件包」，或把文件放进插件目录再点「重新扫描」</small>
+      🧩 還沒有外掛<br>
+      <small>下載 .dlmpet 後點「選擇外掛包」，或把檔案放進外掛目錄再點「重新掃描」</small>
     </div>`;
-    if (elements.pluginCount) elements.pluginCount.textContent = '0 个';
+    if (elements.pluginCount) elements.pluginCount.textContent = '0 個';
     return;
   }
 
-  if (elements.pluginCount) elements.pluginCount.textContent = `${state.plugins.length} 个`;
+  if (elements.pluginCount) elements.pluginCount.textContent = `${state.plugins.length} 個`;
 
   list.innerHTML = state.plugins.map((plugin) => {
     const origin = plugin.origin || 'package';
-    const originText = origin === 'builtin' ? '内置' : origin === 'manual' ? '手动放入' : '已安装';
-    const statusText = plugin.status === 'active' ? '已启用'
-      : plugin.status === 'error' ? '加载失败' : '已禁用';
+    const originText = origin === 'builtin' ? '內建' : origin === 'manual' ? '手動放入' : '已安裝';
+    const statusText = plugin.status === 'active' ? '已啟用'
+      : plugin.status === 'error' ? '載入失敗' : '已停用';
     const statusClass = plugin.status === 'active' ? 'active'
       : plugin.status === 'error' ? 'error' : 'disabled';
     const canUninstall = origin !== 'builtin';
     const canOpenFolder = origin !== 'builtin';
     const canSettings = plugin.hasSettings && plugin.status === 'active';
     const toggleDisabled = plugin.locked ? 'disabled' : '';
-    const toggleTitle = plugin.locked ? '作者在 plugin.json 中禁用了该插件' : '';
+    const toggleTitle = plugin.locked ? '作者在 plugin.json 中停用了該外掛' : '';
 
     return `
       <div class="plugin-item" data-plugin-id="${escapeAttr(plugin.id)}">
@@ -980,7 +980,7 @@ function renderPluginList() {
             <span class="plugin-badge ${escapeAttr(origin)}">${originText}</span>
             <span class="plugin-status ${escapeAttr(statusClass)}">${statusText}</span>
           </div>
-          <div class="plugin-item-desc">${escapeHtml(plugin.description || '（没有填写描述）')}</div>
+          <div class="plugin-item-desc">${escapeHtml(plugin.description || '（沒有填寫描述）')}</div>
           <div class="plugin-item-meta">
             ${plugin.author ? `<span>作者: ${escapeHtml(plugin.author)}</span>` : ''}
             ${plugin.error ? `<span class="plugin-error" title="${escapeAttr(plugin.error)}">⚠ ${escapeHtml(plugin.error)}</span>` : ''}
@@ -988,17 +988,17 @@ function renderPluginList() {
         </div>
         <div class="plugin-item-actions">
           <button class="plugin-action" data-plugin-action="toggle" ${toggleDisabled} title="${escapeAttr(toggleTitle)}">
-            ${plugin.enabled ? '禁用' : '启用'}
+            ${plugin.enabled ? '停用' : '啟用'}
           </button>
-          <button class="plugin-action" data-plugin-action="settings" ${canSettings ? '' : 'disabled'} title="${canSettings ? '打开该插件的设置面板' : '该插件没有设置面板'}">设置</button>
-          ${canOpenFolder ? '<button class="plugin-action" data-plugin-action="folder">目录</button>' : ''}
-          ${canUninstall ? '<button class="plugin-action danger" data-plugin-action="uninstall">卸载</button>' : ''}
+          <button class="plugin-action" data-plugin-action="settings" ${canSettings ? '' : 'disabled'} title="${canSettings ? '開啟該外掛的設定面板' : '該外掛沒有設定面板'}">設定</button>
+          ${canOpenFolder ? '<button class="plugin-action" data-plugin-action="folder">目錄</button>' : ''}
+          ${canUninstall ? '<button class="plugin-action danger" data-plugin-action="uninstall">解除安裝</button>' : ''}
         </div>
       </div>`;
   }).join('');
 }
 
-/** 绑定插件管理页的所有事件（只绑定一次） */
+/** 繫結外掛管理頁的所有事件（只繫結一次） */
 function bindPluginManagement() {
   elements.btnInstallPlugin?.addEventListener('click', openPluginPicker);
   elements.btnOpenPluginDir?.addEventListener('click', openPluginsDirectory);
@@ -1028,15 +1028,15 @@ function bindPluginManagement() {
       const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
       if (files.length === 0) return;
       if (files.length > 1) {
-        showToast('一次只能安装一个插件包');
+        showToast('一次只能安裝一個外掛包');
         return;
       }
       const filePath = window.settingsAPI.getPathForFile(files[0]);
       if (!filePath) {
-        showToast('无法读取拖入文件路径，请用「选择插件包」按钮');
+        showToast('無法讀取拖入檔案路徑，請用「選擇外掛包」按鈕');
         return;
       }
-      inspectAndPreview(filePath).catch((err) => showPluginProgress('error', `❌ 校验失败：${err.message}`));
+      inspectAndPreview(filePath).catch((err) => showPluginProgress('error', `❌ 校驗失敗：${err.message}`));
     });
   }
 
@@ -1054,12 +1054,12 @@ function bindPluginManagement() {
     }
   });
 
-  // 防止文件拖到页面其他地方时浏览器直接打开文件
+  // 防止檔案拖到頁面其他地方時瀏覽器直接開啟檔案
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => e.preventDefault());
 }
 
-/** 插件卡片上的按钮点击 */
+/** 外掛卡片上的按鈕點擊 */
 function onPluginListClick(e) {
   if (state.pluginBusy) return;
   const button = e.target.closest('button[data-plugin-action]');
@@ -1076,11 +1076,11 @@ function onPluginListClick(e) {
   else if (action === 'uninstall') confirmUninstallPlugin(plugin);
 }
 
-/** 选择插件包 → 预览 */
+/** 選擇外掛包 → 預覽 */
 async function openPluginPicker() {
   if (state.pluginBusy) return;
   if (typeof window.settingsAPI.pickPluginPackage !== 'function') {
-    showToast('当前版本不支持插件安装');
+    showToast('當前版本不支援外掛安裝');
     return;
   }
   try {
@@ -1092,23 +1092,23 @@ async function openPluginPicker() {
     }
     if (picked.filePath) await inspectAndPreview(picked.filePath);
   } catch (e) {
-    showPluginProgress('error', `❌ 选择文件失败：${e.message}`);
+    showPluginProgress('error', `❌ 選擇檔案失敗：${e.message}`);
   }
 }
 
-/** 只读校验插件包并打开预览 */
+/** 唯讀校驗外掛包並開啟預覽 */
 async function inspectAndPreview(filePath) {
-  showPluginProgress('info', '⏳ 正在校验插件包...');
+  showPluginProgress('info', '⏳ 正在校驗外掛包...');
   const info = await window.settingsAPI.inspectPluginPackage(filePath);
   if (!info || !info.ok) {
-    showPluginProgress('error', `❌ 插件包校验失败：${(info && info.error) || '未知错误'}`);
+    showPluginProgress('error', `❌ 外掛包校驗失敗：${(info && info.error) || '未知錯誤'}`);
     return;
   }
   clearPluginProgress();
   showInstallPreview(filePath, info);
 }
 
-/** 生成插件包信息行 */
+/** 生成外掛包資訊行 */
 function makeInfoRow(label, value) {
   const row = document.createElement('div');
   row.className = 'plugin-info-row';
@@ -1122,27 +1122,27 @@ function makeInfoRow(label, value) {
   return row;
 }
 
-/** 安装预览模态框 */
+/** 安裝預覽模態框 */
 function showInstallPreview(filePath, info) {
   const manifest = info.manifest || {};
   const body = document.createElement('div');
 
-  body.appendChild(makeInfoRow('名称', manifest.name || manifest.id || ''));
+  body.appendChild(makeInfoRow('名稱', manifest.name || manifest.id || ''));
   body.appendChild(makeInfoRow('版本', manifest.version || ''));
-  body.appendChild(makeInfoRow('作者', manifest.author || '（未填写）'));
-  body.appendChild(makeInfoRow('说明', manifest.description || '（未填写）'));
-  body.appendChild(makeInfoRow('文件', `${info.fileCount || 0} 个 / ${formatPluginBytes(info.totalBytes || 0)}`));
+  body.appendChild(makeInfoRow('作者', manifest.author || '（未填寫）'));
+  body.appendChild(makeInfoRow('說明', manifest.description || '（未填寫）'));
+  body.appendChild(makeInfoRow('檔案', `${info.fileCount || 0} 個 / ${formatPluginBytes(info.totalBytes || 0)}`));
 
   const warnings = [];
   if (Array.isArray(info.warnings)) warnings.push(...info.warnings);
   if (info.installed) {
-    warnings.push(`已安装 v${info.installed.version}，将覆盖旧版本，插件数据保留。`);
+    warnings.push(`已安裝 v${info.installed.version}，將覆蓋舊版本，外掛資料保留。`);
   }
   if (info.downgrade) {
-    warnings.push('这是降级安装：新版本低于已安装版本');
+    warnings.push('這是降級安裝：新版本低於已安裝版本');
   }
   if (info.conflict) {
-    warnings.push('插件 id 与内置插件冲突，不能安装');
+    warnings.push('外掛 id 與內建外掛衝突，不能安裝');
   }
 
   if (warnings.length) {
@@ -1158,28 +1158,28 @@ function showInstallPreview(filePath, info) {
   }
 
   openPluginModal({
-    title: '安装插件',
+    title: '安裝外掛',
     body,
     trust: !info.conflict,
-    confirmLabel: '安装',
+    confirmLabel: '安裝',
     confirmEnabled: !info.conflict,
     onConfirm: async () => {
       if (info.conflict) return;
       if (elements.pluginTrustCheck && !elements.pluginTrustCheck.checked) return;
       closePluginModal();
-      setPluginBusy(true, '⏳ 正在安装插件...');
+      setPluginBusy(true, '⏳ 正在安裝外掛...');
       try {
         const result = await window.settingsAPI.installPluginPackage(filePath, {
           overwrite: !!info.installed
         });
         if (result && result.success) {
-          showPluginProgress('success', `✅ 已安装 ${result.plugin ? result.plugin.name : manifest.name || ''}`);
-          showToast('✅ 插件已安装');
+          showPluginProgress('success', `✅ 已安裝 ${result.plugin ? result.plugin.name : manifest.name || ''}`);
+          showToast('✅ 外掛已安裝');
         } else {
-          showPluginProgress('error', `❌ 安装失败：${(result && result.error) || '未知错误'}`);
+          showPluginProgress('error', `❌ 安裝失敗：${(result && result.error) || '未知錯誤'}`);
         }
       } catch (e) {
-        showPluginProgress('error', `❌ 安装失败：${e.message}`);
+        showPluginProgress('error', `❌ 安裝失敗：${e.message}`);
       } finally {
         setPluginBusy(false);
         await refreshPluginUi().catch(() => {});
@@ -1188,8 +1188,8 @@ function showInstallPreview(filePath, info) {
   });
 }
 
-/** 打开统一模态框 */
-function openPluginModal({ title, body, trust = false, confirmLabel = '确定', confirmEnabled = true, onConfirm }) {
+/** 開啟統一模態框 */
+function openPluginModal({ title, body, trust = false, confirmLabel = '確定', confirmEnabled = true, onConfirm }) {
   if (!elements.pluginModal) return;
   elements.pluginModalTitle.textContent = title || '';
   elements.pluginModalBody.innerHTML = '';
@@ -1205,26 +1205,26 @@ function openPluginModal({ title, body, trust = false, confirmLabel = '确定', 
   }, 30);
 }
 
-/** 关闭模态框 */
+/** 關閉模態框 */
 function closePluginModal() {
   if (!elements.pluginModal) return;
   elements.pluginModal.classList.add('hidden');
   state.pluginModalAction = null;
 }
 
-/** 只有勾选「可信来源」后才允许安装 */
+/** 只有勾選「可信來源」後才允許安裝 */
 function updatePluginModalConfirm() {
   if (!elements.pluginModalConfirm) return;
   const trust = elements.pluginTrustRow && !elements.pluginTrustRow.classList.contains('hidden');
   elements.pluginModalConfirm.disabled = !!trust && !(elements.pluginTrustCheck && elements.pluginTrustCheck.checked);
 }
 
-/** 卸载确认 */
+/** 解除安裝確認 */
 function confirmUninstallPlugin(plugin) {
   const body = document.createElement('div');
   const text = document.createElement('p');
   text.className = 'plugin-modal-text';
-  text.textContent = `确定卸载「${plugin.name || plugin.id}」吗？插件窗口会被关闭。`;
+  text.textContent = `確定解除安裝「${plugin.name || plugin.id}」嗎？外掛視窗會被關閉。`;
   body.appendChild(text);
 
   const label = document.createElement('label');
@@ -1233,29 +1233,29 @@ function confirmUninstallPlugin(plugin) {
   checkbox.type = 'checkbox';
   checkbox.dataset.pluginDeleteData = '1';
   const span = document.createElement('span');
-  span.textContent = '同时删除插件数据（如对话历史，默认保留）';
+  span.textContent = '同時刪除外掛資料（如對話歷史，預設保留）';
   label.append(checkbox, span);
   body.appendChild(label);
 
   openPluginModal({
-    title: '卸载插件',
+    title: '解除安裝外掛',
     body,
     trust: false,
-    confirmLabel: '卸载',
+    confirmLabel: '解除安裝',
     onConfirm: async () => {
       const deleteData = !!(elements.pluginModalBody.querySelector('[data-plugin-delete-data]') || {}).checked;
       closePluginModal();
-      setPluginBusy(true, '⏳ 正在卸载插件...');
+      setPluginBusy(true, '⏳ 正在解除安裝外掛...');
       try {
         const result = await window.settingsAPI.uninstallPlugin(plugin.id, { deleteData });
         if (result && result.success) {
-          showPluginProgress('success', `✅ 已卸载 ${plugin.name || plugin.id}`);
-          showToast('✅ 插件已卸载');
+          showPluginProgress('success', `✅ 已解除安裝 ${plugin.name || plugin.id}`);
+          showToast('✅ 外掛已解除安裝');
         } else {
-          showPluginProgress('error', `❌ 卸载失败：${(result && result.error) || '未知错误'}`);
+          showPluginProgress('error', `❌ 解除安裝失敗：${(result && result.error) || '未知錯誤'}`);
         }
       } catch (e) {
-        showPluginProgress('error', `❌ 卸载失败：${e.message}`);
+        showPluginProgress('error', `❌ 解除安裝失敗：${e.message}`);
       } finally {
         setPluginBusy(false);
         await refreshPluginUi().catch(() => {});
@@ -1264,81 +1264,81 @@ function confirmUninstallPlugin(plugin) {
   });
 }
 
-/** 启用 / 禁用 */
+/** 啟用 / 停用 */
 async function togglePlugin(plugin) {
   if (state.pluginBusy || plugin.locked) return;
   const next = !plugin.enabled;
-  setPluginBusy(true, next ? '⏳ 正在启用插件...' : '⏳ 正在禁用插件...');
+  setPluginBusy(true, next ? '⏳ 正在啟用外掛...' : '⏳ 正在停用外掛...');
   try {
     const result = await window.settingsAPI.setPluginEnabled(plugin.id, next);
     if (result && result.success) {
-      showPluginProgress('success', next ? `✅ 已启用 ${plugin.name || plugin.id}` : `✅ 已禁用 ${plugin.name || plugin.id}`);
+      showPluginProgress('success', next ? `✅ 已啟用 ${plugin.name || plugin.id}` : `✅ 已停用 ${plugin.name || plugin.id}`);
     } else {
-      showPluginProgress('error', `❌ 操作失败：${(result && result.error) || '未知错误'}`);
+      showPluginProgress('error', `❌ 操作失敗：${(result && result.error) || '未知錯誤'}`);
     }
   } catch (e) {
-    showPluginProgress('error', `❌ 操作失败：${e.message}`);
+    showPluginProgress('error', `❌ 操作失敗：${e.message}`);
   } finally {
     setPluginBusy(false);
     await refreshPluginUi().catch(() => {});
   }
 }
 
-/** 跳到插件的设置面板 */
+/** 跳到外掛的設定面板 */
 function openPluginSettings(plugin) {
   const tabName = `plugin-${plugin.id}`;
   const panel = document.getElementById(`tab-${tabName}`);
   if (panel) switchTab(tabName);
-  else showToast('该插件没有可用的设置面板');
+  else showToast('該外掛沒有可用的設定面板');
 }
 
-/** 打开某个插件的目录 */
+/** 開啟某個外掛的目錄 */
 async function openPluginFolder(plugin) {
   try {
     const result = await window.settingsAPI.openPluginDir(plugin.id);
-    if (!result || !result.success) showToast(`❌ ${(result && result.error) || '无法打开目录'}`);
+    if (!result || !result.success) showToast(`❌ ${(result && result.error) || '無法開啟目錄'}`);
   } catch (e) {
-    showToast(`❌ 无法打开目录：${e.message}`);
+    showToast(`❌ 無法開啟目錄：${e.message}`);
   }
 }
 
-/** 打开插件目录 */
+/** 開啟外掛目錄 */
 async function openPluginsDirectory() {
   try {
     const result = await window.settingsAPI.openPluginsDir();
-    if (!result || !result.success) showToast(`❌ ${(result && result.error) || '无法打开目录'}`);
+    if (!result || !result.success) showToast(`❌ ${(result && result.error) || '無法開啟目錄'}`);
   } catch (e) {
-    showToast(`❌ 无法打开目录：${e.message}`);
+    showToast(`❌ 無法開啟目錄：${e.message}`);
   }
 }
 
-/** 重新扫描 + 热重载 */
+/** 重新掃描 + 熱重載 */
 async function reloadPluginsFromUi() {
   if (state.pluginBusy) return;
-  setPluginBusy(true, '⏳ 正在重新扫描插件目录...');
+  setPluginBusy(true, '⏳ 正在重新掃描外掛目錄...');
   try {
     const result = await window.settingsAPI.reloadPlugins();
     if (result && result.success) {
       const scan = result.scan || {};
       const parts = [];
-      if (scan.installed && scan.installed.length) parts.push(`安装 ${scan.installed.length} 个`);
-      if (scan.failed && scan.failed.length) parts.push(`失败 ${scan.failed.length} 个`);
+      if (scan.installed && scan.installed.length) parts.push(`安裝 ${scan.installed.length} 個`);
+      if (scan.failed && scan.failed.length) parts.push(`失敗 ${scan.failed.length} 個`);
       showPluginProgress(
         scan.failed && scan.failed.length ? 'error' : 'success',
-        `✅ 已重新扫描${parts.length ? `：${parts.join('，')}` : ''}`
+        `✅ 已重新掃描${parts.length ? `：${parts.join('，')}` : ''}`
       );
     } else {
-      showPluginProgress('error', `❌ 重新扫描失败：${(result && result.error) || '未知错误'}`);
+      showPluginProgress('error', `❌ 重新掃描失敗：${(result && result.error) || '未知錯誤'}`);
     }
   } catch (e) {
-    showPluginProgress('error', `❌ 重新扫描失败：${e.message}`);
+    showPluginProgress('error', `❌ 重新掃描失敗：${e.message}`);
   } finally {
     setPluginBusy(false);
     await refreshPluginUi().catch(() => {});
   }
 }
 
-/** 安装/卸载期间禁用操作按钮 */
+/** 安裝/解除安裝期間停用操作按鈕 */
 function setPluginBusy(busy, text = '') {
   state.pluginBusy = !!busy;
   for (const el of [elements.btnInstallPlugin, elements.btnOpenPluginDir, elements.btnReloadPlugins]) {
@@ -1348,21 +1348,21 @@ function setPluginBusy(busy, text = '') {
   if (busy && text) showPluginProgress('info', text);
 }
 
-/** 显示安装/卸载进度 */
+/** 顯示安裝/解除安裝進度 */
 function showPluginProgress(kind, text) {
   if (!elements.pluginInstallProgress) return;
   elements.pluginInstallProgress.className = `test-result ${kind}`;
   elements.pluginInstallProgress.textContent = text;
 }
 
-/** 清空进度 */
+/** 清空進度 */
 function clearPluginProgress() {
   if (!elements.pluginInstallProgress) return;
   elements.pluginInstallProgress.className = 'test-result hidden';
   elements.pluginInstallProgress.textContent = '';
 }
 
-/** 插件包大小格式化 */
+/** 外掛包大小格式化 */
 function formatPluginBytes(bytes) {
   const num = Number(bytes) || 0;
   if (num < 1024) return `${num}B`;
@@ -1370,7 +1370,7 @@ function formatPluginBytes(bytes) {
   return `${(num / (1024 * 1024)).toFixed(1)}MB`;
 }
 
-// 添加 toast 动画样式
+// 新增 toast 動畫樣式
 const style = document.createElement('style');
 style.textContent = `
   @keyframes toastIn {
@@ -1380,5 +1380,5 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
-// ====== 应用启动 ======
+// ====== 應用啟動 ======
 document.addEventListener('DOMContentLoaded', init);

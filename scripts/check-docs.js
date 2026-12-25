@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * 文档相对链接检查
+ * 文件相對連結檢查
  * ============================================================================
- * 扫描 README / CONTRIBUTING / CHANGELOG / docs / src/plugins/README.md，
- * 确认 Markdown 链接与 HTML src/href 指向的本地文件存在。
+ * 掃描 README / CONTRIBUTING / CHANGELOG / docs / src/plugins/README.md，
+ * 確認 Markdown 連結與 HTML src/href 指向的本地檔案存在。
  *
- * 跳过：
- *   - http(s) / mailto / data / 纯锚点
- *   - docs/local（本地文档，gitignore）
- *   - 代码块内的内容
+ * 跳過：
+ *   - http(s) / mailto / data / 純錨點
+ *   - docs/local（本地文件，gitignore）
+ *   - 程式碼塊內的內容
  */
 
 const fs = require('fs');
@@ -65,7 +65,7 @@ function checkFile(file, problems) {
   const dir = path.dirname(file);
   const rel = path.relative(ROOT, file);
 
-  // Markdown 链接 / 图片：](target)
+  // Markdown 連結 / 圖片：](target)
   for (const match of text.matchAll(/!?\[[^\]]*\]\(\s*([^)\s]+)(?:\s+["'][^"']*["'])?\s*\)/g)) {
     const target = cleanTarget(match[1]);
     if (shouldSkip(target) || !target) continue;
@@ -91,25 +91,25 @@ function main() {
   for (const rel of ROOT_FILES) {
     const full = path.join(ROOT, rel);
     if (fs.existsSync(full)) files.push(full);
-    else console.warn(`⚠️ 缺少文档文件: ${rel}`);
+    else console.warn(`⚠️ 缺少文件檔案: ${rel}`);
   }
   files.push(...listMarkdown(path.join(ROOT, 'docs')));
 
   const problems = [];
   for (const file of files) checkFile(file, problems);
 
-  // 旧的逐版本发布说明不应再生
+  // 舊的逐版本發布說明不應再生
   const legacy = fs.readdirSync(ROOT, { withFileTypes: true })
     .filter((entry) => entry.isFile() && /^RELEASE_v.*\.md$/.test(entry.name))
     .map((entry) => entry.name);
-  if (legacy.length) problems.push(`仍存在旧发布说明文件: ${legacy.join(', ')}（应统一放进 CHANGELOG.md）`);
+  if (legacy.length) problems.push(`仍存在舊發布說明檔案: ${legacy.join(', ')}（應統一放進 CHANGELOG.md）`);
 
   if (problems.length) {
-    console.error(`❌ 文档链接检查失败（${problems.length} 项）：`);
+    console.error(`❌ 文件連結檢查失敗（${problems.length} 項）：`);
     for (const problem of problems) console.error(`   - ${problem}`);
     process.exit(1);
   }
-  console.log(`✅ 文档链接检查通过（${files.length} 个 Markdown 文件）`);
+  console.log(`✅ 文件連結檢查通過（${files.length} 個 Markdown 檔案）`);
 }
 
 if (require.main === module) main();

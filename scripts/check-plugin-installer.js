@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * 插件安装器回归测试（不需要 Electron）
+ * 外掛安裝器回歸測試（不需要 Electron）
  * ============================================================================
- * 覆盖：包校验、路径安全、大小限制、内置冲突、覆盖安装、卸载、自动扫描、
- * 旧版本/旧数据兼容所需的基础文件操作。
+ * 覆蓋：包校驗、路徑安全、大小限制、內建衝突、覆蓋安裝、解除安裝、自動掃描、
+ * 舊版本/舊資料相容所需的基礎檔案操作。
  */
 
 const fs = require('fs');
@@ -45,18 +45,18 @@ function assertCode(fn, code, label) {
   try {
     fn();
   } catch (e) {
-    assert(e.code === code, `${label}: 期望 ${code}，实际 ${e.code || e.message}`);
+    assert(e.code === code, `${label}: 期望 ${code}，實際 ${e.code || e.message}`);
     return;
   }
-  throw new Error(`${label}: 期望抛错 ${code}`);
+  throw new Error(`${label}: 期望拋錯 ${code}`);
 }
 
 function makeManifest(overrides = {}) {
   return {
     id: 'demo-plugin',
-    name: 'Demo 插件',
+    name: 'Demo 外掛',
     version: '1.0.0',
-    description: '测试插件',
+    description: '測試外掛',
     author: 'tester',
     apiVersion: 1,
     main: 'main.js',
@@ -96,44 +96,44 @@ async function main() {
   fs.mkdirSync(packagesDir, { recursive: true });
 
   try {
-    console.log('\n[插件安装器]');
+    console.log('\n[外掛安裝器]');
 
-    check('inspectPackage 读取合法插件包', () => {
+    check('inspectPackage 讀取合法外掛包', () => {
       const pkg = makePackage(packagesDir, 'demo-1.0.0', makeManifest());
       const info = installer.inspectPackage(pkg);
-      assert(info.ok === true, 'ok 应为 true');
-      assert(info.manifest.id === 'demo-plugin', 'id 解析错误');
-      assert(info.manifest.version === '1.0.0', 'version 解析错误');
-      assert(info.fileCount === 2, `文件数错误: ${info.fileCount}`);
+      assert(info.ok === true, 'ok 應為 true');
+      assert(info.manifest.id === 'demo-plugin', 'id 解析錯誤');
+      assert(info.manifest.version === '1.0.0', 'version 解析錯誤');
+      assert(info.fileCount === 2, `檔案數錯誤: ${info.fileCount}`);
       assert(/^[0-9a-f]{64}$/.test(info.packageHash), '缺少 sha256');
     });
 
-    check('非法路径 / Windows 保留名被拒绝', () => {
+    check('非法路徑 / Windows 保留名被拒絕', () => {
       for (const bad of ['../evil', '/abs', 'a\\b', 'C:/x', 'con/x', 'a./x', 'a /x', 'a//b']) {
-        assert(installer.normalizeEntryName(bad) === null, `应拒绝: ${bad}`);
+        assert(installer.normalizeEntryName(bad) === null, `應拒絕: ${bad}`);
       }
-      assert(installer.normalizeEntryName('renderer/index.js') === 'renderer/index.js', '合法路径被误伤');
-      assert(installer.normalizeEntryName('./main.js') === 'main.js', '没有去掉 ./ 前缀');
+      assert(installer.normalizeEntryName('renderer/index.js') === 'renderer/index.js', '合法路徑被誤傷');
+      assert(installer.normalizeEntryName('./main.js') === 'main.js', '沒有去掉 ./ 前綴');
     });
 
-    check('symlink 条目能被识别', () => {
+    check('symlink 條目能被識別', () => {
       const fake = { header: { attr: (0o120777 << 16) >>> 0 } };
-      assert(installer.isSymlinkEntry(fake) === true, 'symlink 未识别');
+      assert(installer.isSymlinkEntry(fake) === true, 'symlink 未識別');
     });
 
-    check('缺少 plugin.json 时拒绝', () => {
+    check('缺少 plugin.json 時拒絕', () => {
       const pkg = path.join(packagesDir, 'no-manifest.dlmpet');
       writePackage(pkg, { 'main.js': 'module.exports = {};' });
-      assertCode(() => installer.inspectPackage(pkg), 'INVALID_PACKAGE', '缺清单');
+      assertCode(() => installer.inspectPackage(pkg), 'INVALID_PACKAGE', '缺清單');
     });
 
-    check('清单声明的入口不存在时拒绝', () => {
+    check('清單宣告的入口不存在時拒絕', () => {
       const pkg = path.join(packagesDir, 'no-main.dlmpet');
       writePackage(pkg, { 'plugin.json': JSON.stringify(makeManifest()) });
       assertCode(() => installer.inspectPackage(pkg), 'INVALID_PACKAGE', '缺入口');
     });
 
-    check('apiVersion 过高时拒绝', () => {
+    check('apiVersion 過高時拒絕', () => {
       const pkg = makePackage(packagesDir, 'future', makeManifest({ apiVersion: 99 }));
       assertCode(() => installer.inspectPackage(pkg), 'INVALID_PACKAGE', 'apiVersion');
     });
@@ -147,36 +147,36 @@ async function main() {
       );
     });
 
-    check('唯一包装目录会自动识别', () => {
+    check('唯一包裝目錄會自動識別', () => {
       const pkg = path.join(packagesDir, 'wrapped.dlmpet');
       writePackage(pkg, {
         'demo/plugin.json': JSON.stringify(makeManifest()),
         'demo/main.js': 'module.exports = { activate() {} };'
       });
       const info = installer.inspectPackage(pkg);
-      assert(info.rootPrefix === 'demo/', `rootPrefix 错误: ${info.rootPrefix}`);
+      assert(info.rootPrefix === 'demo/', `rootPrefix 錯誤: ${info.rootPrefix}`);
     });
 
-    await checkAsync('安装 / 覆盖 / 卸载完整链路', async () => {
+    await checkAsync('安裝 / 覆蓋 / 解除安裝完整鏈路', async () => {
       const pkg = makePackage(packagesDir, 'demo-1.0.0', makeManifest());
       const result = installer.installPackage(pkg, { userPluginsDir: userDir, builtinIds: ['llm-chat'] });
-      assert(result.ok === true, '安装失败');
-      assert(fs.existsSync(path.join(userDir, 'demo-plugin', 'main.js')), '入口未安装');
-      assert(fs.existsSync(path.join(userDir, '.packages', 'demo-plugin-1.0.0.dlmpet')), '插件包未归档');
+      assert(result.ok === true, '安裝失敗');
+      assert(fs.existsSync(path.join(userDir, 'demo-plugin', 'main.js')), '入口未安裝');
+      assert(fs.existsSync(path.join(userDir, '.packages', 'demo-plugin-1.0.0.dlmpet')), '外掛包未歸檔');
 
       const v2 = makePackage(packagesDir, 'demo-2.0.0', makeManifest({ version: '2.0.0' }));
       assertCode(
         () => installer.installPackage(v2, { userPluginsDir: userDir, builtinIds: [] }),
         'ALREADY_INSTALLED',
-        '未确认覆盖'
+        '未確認覆蓋'
       );
       const upgraded = installer.installPackage(v2, {
         userPluginsDir: userDir,
         builtinIds: [],
         overwrite: true
       });
-      assert(upgraded.version === '2.0.0', '覆盖安装后版本未更新');
-      assert(fs.existsSync(path.join(userDir, '.packages', 'demo-plugin-2.0.0.dlmpet')), '新包未归档');
+      assert(upgraded.version === '2.0.0', '覆蓋安裝後版本未更新');
+      assert(fs.existsSync(path.join(userDir, '.packages', 'demo-plugin-2.0.0.dlmpet')), '新包未歸檔');
 
       installer.uninstallPackage({
         userPluginsDir: userDir,
@@ -185,19 +185,19 @@ async function main() {
         id: 'demo-plugin',
         deleteData: false
       });
-      assert(!fs.existsSync(path.join(userDir, 'demo-plugin')), '插件目录未删除');
+      assert(!fs.existsSync(path.join(userDir, 'demo-plugin')), '外掛目錄未刪除');
     });
 
-    await checkAsync('与内置插件 id 冲突时拒绝', async () => {
+    await checkAsync('與內建外掛 id 衝突時拒絕', async () => {
       const pkg = makePackage(packagesDir, 'conflict', makeManifest({ id: 'llm-chat' }));
       assertCode(
         () => installer.installPackage(pkg, { userPluginsDir: userDir, builtinIds: ['llm-chat'] }),
         'ID_CONFLICT',
-        '内置冲突'
+        '內建衝突'
       );
     });
 
-    await checkAsync('scanPendingPackages 安装合法包并隔离坏包', async () => {
+    await checkAsync('scanPendingPackages 安裝合法包並隔離壞包', async () => {
       const scanRoot = path.join(root, 'scan-user');
       fs.mkdirSync(scanRoot, { recursive: true });
       makePackage(scanRoot, 'scan-plugin', makeManifest({ id: 'scan-plugin' }));
@@ -205,14 +205,14 @@ async function main() {
       fs.writeFileSync(bad, 'not a zip');
 
       const result = installer.scanPendingPackages({ userPluginsDir: scanRoot, builtinIds: [] });
-      assert(result.installed.length === 1, `安装数量错误: ${result.installed.length}`);
-      assert(result.failed.length === 1, `失败数量错误: ${result.failed.length}`);
-      assert(fs.existsSync(path.join(scanRoot, 'scan-plugin', 'plugin.json')), '扫描安装未落盘');
-      assert(fs.readdirSync(path.join(scanRoot, '.failed')).some((name) => name.endsWith('.error.txt')), '缺少失败原因');
-      assert(!fs.existsSync(path.join(scanRoot, 'broken.dlmpet')), '坏包应移入 .failed');
+      assert(result.installed.length === 1, `安裝數量錯誤: ${result.installed.length}`);
+      assert(result.failed.length === 1, `失敗數量錯誤: ${result.failed.length}`);
+      assert(fs.existsSync(path.join(scanRoot, 'scan-plugin', 'plugin.json')), '掃描安裝未落盤');
+      assert(fs.readdirSync(path.join(scanRoot, '.failed')).some((name) => name.endsWith('.error.txt')), '缺少失敗原因');
+      assert(!fs.existsSync(path.join(scanRoot, 'broken.dlmpet')), '壞包應移入 .failed');
     });
 
-    await checkAsync('卸载时可选择删除插件数据', async () => {
+    await checkAsync('解除安裝時可選擇刪除外掛資料', async () => {
       const deleteRoot = path.join(root, 'delete-user');
       const deleteDataDir = path.join(root, 'delete-data');
       const pkg = makePackage(packagesDir, 'delete-demo', makeManifest({ id: 'delete-demo' }));
@@ -228,7 +228,7 @@ async function main() {
         id: 'delete-demo',
         deleteData: true
       });
-      assert(!fs.existsSync(dataPath), '插件数据未删除');
+      assert(!fs.existsSync(dataPath), '外掛資料未刪除');
     });
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -236,14 +236,14 @@ async function main() {
 
   console.log(`\n${'─'.repeat(60)}`);
   if (failures.length) {
-    console.error(`❌ 插件安装器测试失败：${passed} 项通过，${failures.length} 项失败`);
+    console.error(`❌ 外掛安裝器測試失敗：${passed} 項通過，${failures.length} 項失敗`);
     for (const failure of failures) console.error(`   - ${failure.name}: ${failure.error}`);
     process.exit(1);
   }
-  console.log(`✅ 插件安装器测试通过：${passed} 项`);
+  console.log(`✅ 外掛安裝器測試通過：${passed} 項`);
 }
 
 main().catch((e) => {
-  console.error('❌ 测试异常:', e && e.stack ? e.stack : e);
+  console.error('❌ 測試異常:', e && e.stack ? e.stack : e);
   process.exit(1);
 });

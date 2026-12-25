@@ -1,7 +1,7 @@
 name: release
 
-# 推送 v* tag 时自动构建 macOS / Windows 安装包并发布 GitHub Release。
-# 需要重新构建时也可以在 Actions 页面手动触发，填入已有 tag（例如 v1.1.1）。
+# 推送 v* tag 時自動構建 macOS / Windows 安裝包並發布 GitHub Release。
+# 需要重新構建時也可以在 Actions 頁面手動觸發，填入已有 tag（例如 v1.1.1）。
 on:
   push:
     tags:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: '要构建并发布的 tag（需已存在），例如 v1.1.1'
+        description: '要構建並發布的 tag（需已存在），例如 v1.1.1'
         required: true
 
 permissions:
@@ -25,8 +25,8 @@ jobs:
       matrix:
         include:
           - os: macos-latest
-            # tag 构建时 electron-builder 默认会尝试自动发布并要求 GH_TOKEN；
-            # 这里只负责产出安装包，发布统一交给下面的 publish job
+            # tag 構建時 electron-builder 預設會嘗試自動發布並要求 GH_TOKEN；
+            # 這裡只負責產出安裝包，發布統一交給下面的 publish job
             command: npm run build:mac -- --publish never
             artifacts: |
               dist/*.dmg
@@ -52,7 +52,7 @@ jobs:
       - name: Build
         run: ${{ matrix.command }}
         env:
-          # 不签名，避免 CI 上没有证书时构建失败（与 v1.1.0 一致）
+          # 不簽名，避免 CI 上沒有證書時構建失敗（與 v1.1.0 一致）
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
       - name: Upload installers

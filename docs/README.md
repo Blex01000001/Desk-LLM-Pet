@@ -1,34 +1,34 @@
-# 📚 DeskLLMPet 文档
+# 📚 DeskLLMPet 文件
 
-所有说明文档都在 `docs/` 下。新手建议按顺序阅读：先装起来，再配置 API，最后按需看插件和开发。
+所有說明文件都在 `docs/` 下。新手建議按順序閱讀：先裝起來，再配置 API，最後按需看外掛和開發。
 
 ## 使用
 
-| 文档 | 内容 |
+| 文件 | 內容 |
 |---|---|
-| [安装、升级与卸载](guide/install.md) | 下载哪个包、怎么覆盖升级、怎么清理数据 |
-| [API 与桌宠配置](guide/configure.md) | DeepSeek API Key、余额气泡、动画池、宠物外观、双击语句 |
-| [自定义图标与动画](guide/customize.md) | 换图标、放入 `.webm` 动画、素材格式要求 |
-| [常见问题](guide/faq.md) | 改了代码没生效、单实例、DevTools、平台差异 |
+| [安裝、升級與解除安裝](guide/install.md) | 下載哪個包、怎麼覆蓋升級、怎麼清理資料 |
+| [API 與桌寵配置](guide/configure.md) | DeepSeek API Key、餘額氣泡、動畫池、寵物外觀、雙擊語句 |
+| [自訂圖示與動畫](guide/customize.md) | 換圖示、放入 `.webm` 動畫、素材格式要求 |
+| [常見問題](guide/faq.md) | 改了程式碼沒生效、單一實例、DevTools、平台差異 |
 
-## 插件
+## 外掛
 
-| 文档 | 内容 |
+| 文件 | 內容 |
 |---|---|
-| [安装与管理插件](plugins/installing.md) | 设置页选包/拖拽安装、插件目录、启用禁用、卸载、安全提示 |
-| [插件市场（GitHub）](https://github.com/isKage/desk-llm-pet-plugins-market) | 浏览、下载更多可选插件 |
-| [打包插件](plugins/packaging.md) | `npm run pack:plugin`、`.dlmpet` 包结构、发布到 GitHub Release |
-| [插件开发指南](plugins/development.md) | 清单字段、`activate(ctx)`、菜单/设置/IPC/窗口/存储接口 |
+| [安裝與管理外掛](plugins/installing.md) | 設定頁選包/拖曳安裝、外掛目錄、啟用停用、解除安裝、安全提示 |
+| [外掛市場（GitHub）](https://github.com/isKage/desk-llm-pet-plugins-market) | 瀏覽、下載更多可選外掛 |
+| [打包外掛](plugins/packaging.md) | `npm run pack:plugin`、`.dlmpet` 包結構、發布到 GitHub Release |
+| [外掛開發指南](plugins/development.md) | 清單欄位、`activate(ctx)`、選單/設定/IPC/視窗/儲存介面 |
 
-## 开发与发布
+## 開發與發布
 
-| 文档 | 内容 |
+| 文件 | 內容 |
 |---|---|
-| [技术架构](dev/architecture.md) | 进程/窗口划分、目录结构、插件加载与 IPC 设计 |
-| [本地开发与发布](dev/development.md) | 环境、运行、自检、打包、版本与 Release 流程 |
+| [技術架構](dev/architecture.md) | 行程/視窗劃分、目錄結構、外掛載入與 IPC 設計 |
+| [本地開發與發布](dev/development.md) | 環境、執行、自檢、打包、版本與 Release 流程 |
 
 ## 其它
 
-- [更新日志](../CHANGELOG.md)
-- [贡献指南](../CONTRIBUTING.md)
-- [返回项目主页](../README.md)
+- [更新日誌](../CHANGELOG.md)
+- [貢獻指南](../CONTRIBUTING.md)
+- [返回專案主頁](../README.md)

@@ -1,20 +1,20 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>设置 - DeskLLMPet</title>
+  <title>設定 - DeskLLMPet</title>
   <link rel="stylesheet" href="settings.css">
 </head>
 <body class="platform-win">
-  <!-- 自定义标题栏 -->
+  <!-- 自訂標題欄 -->
   <div id="title-bar">
     <div class="title-left">
       <span class="title-icon">⚙️</span>
-      <span class="title-text">设置</span>
+      <span class="title-text">設定</span>
     </div>
     <div class="title-right" id="title-btns">
-      <button class="title-btn title-btn-close" id="btn-close" title="关闭">
+      <button class="title-btn title-btn-close" id="btn-close" title="關閉">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M18 6L6 18M6 6l12 12"/>
         </svg>
@@ -22,88 +22,88 @@
     </div>
   </div>
 
-  <!-- 主体内容 -->
+  <!-- 主體內容 -->
   <div id="settings-container">
-    <!-- 标签导航 -->
+    <!-- 標籤導航 -->
     <nav id="tab-nav">
       <button class="tab-btn active" data-tab="api">🔑 API 配置</button>
-      <button class="tab-btn" data-tab="animations">🎬 动画素材</button>
-      <button class="tab-btn" data-tab="pet">🐾 宠物设置</button>
-      <button class="tab-btn" data-tab="plugins">🧩 插件</button>
-      <button class="tab-btn" data-tab="about">ℹ️ 关于</button>
+      <button class="tab-btn" data-tab="animations">🎬 動畫素材</button>
+      <button class="tab-btn" data-tab="pet">🐾 寵物設定</button>
+      <button class="tab-btn" data-tab="plugins">🧩 外掛</button>
+      <button class="tab-btn" data-tab="about">ℹ️ 關於</button>
     </nav>
 
-    <!-- 标签内容 -->
+    <!-- 標籤內容 -->
     <div id="tab-content">
       <!-- ====== API 配置 ====== -->
       <section id="tab-api" class="tab-panel active">
         <div class="setting-group">
           <h3>DeepSeek API 配置</h3>
-          <p class="setting-desc">填写 DeepSeek API Key，用于查询余额。</p>
+          <p class="setting-desc">填寫 DeepSeek API Key，用於查詢餘額。</p>
 
           <div class="form-group">
             <label for="api-key">API Key</label>
             <div class="input-with-btn">
               <input type="password" id="api-key" placeholder="sk-xxxxxxxxxxxxxxxx">
-              <button class="toggle-btn" id="toggle-api-key" title="显示/隐藏">👁️</button>
+              <button class="toggle-btn" id="toggle-api-key" title="顯示/隱藏">👁️</button>
             </div>
-            <span class="form-hint">仅保存在本地。</span>
+            <span class="form-hint">僅儲存在本地。</span>
           </div>
 
           <div class="form-group">
             <label for="api-endpoint">API 地址</label>
             <input type="url" id="api-endpoint" placeholder="https://api.deepseek.com">
-            <span class="form-hint">一般保持默认即可。</span>
+            <span class="form-hint">一般保持預設即可。</span>
           </div>
 
           <div class="form-group">
-            <label for="balance-endpoint">余额查询地址（可选）</label>
-            <input type="url" id="balance-endpoint" placeholder="留空自动推导">
-            <span class="form-hint">使用代理时填写；留空自动推导。</span>
+            <label for="balance-endpoint">餘額查詢地址（可選）</label>
+            <input type="url" id="balance-endpoint" placeholder="留空自動推導">
+            <span class="form-hint">使用代理時填寫；留空自動推導。</span>
           </div>
 
           <div class="form-actions">
-            <button class="btn btn-primary" id="btn-test-api">🔗 测试连接</button>
-            <button class="btn btn-secondary" id="btn-save-api">💾 保存配置</button>
+            <button class="btn btn-primary" id="btn-test-api">🔗 測試連線</button>
+            <button class="btn btn-secondary" id="btn-save-api">💾 儲存配置</button>
           </div>
 
           <div id="api-test-result" class="test-result hidden"></div>
         </div>
       </section>
 
-      <!-- ====== 动画素材 ====== -->
+      <!-- ====== 動畫素材 ====== -->
       <section id="tab-animations" class="tab-panel">
         <div class="setting-group">
-          <h3>闲置动画池</h3>
-          <p class="setting-desc">勾选启用的动画，空闲时随机播放。</p>
+          <h3>閒置動畫池</h3>
+          <p class="setting-desc">勾選啟用的動畫，空閒時隨機播放。</p>
           <div id="idle-anim-list" class="anim-list">
-            <div class="anim-empty">加载中...</div>
+            <div class="anim-empty">載入中...</div>
           </div>
           <div class="form-actions">
-            <button class="btn btn-secondary" id="btn-select-all-idle">✅ 全选/取消</button>
+            <button class="btn btn-secondary" id="btn-select-all-idle">✅ 全選/取消</button>
           </div>
         </div>
 
         <div class="setting-group">
-          <h3>点击反应动画池</h3>
-          <p class="setting-desc">勾选启用的动画，点击桌宠时随机播放。</p>
+          <h3>點擊反應動畫池</h3>
+          <p class="setting-desc">勾選啟用的動畫，點擊桌寵時隨機播放。</p>
           <div id="click-anim-list" class="anim-list">
-            <div class="anim-empty">加载中...</div>
+            <div class="anim-empty">載入中...</div>
           </div>
           <div class="form-actions">
-            <button class="btn btn-secondary" id="btn-select-all-click">✅ 全选/取消</button>
+            <button class="btn btn-secondary" id="btn-select-all-click">✅ 全選/取消</button>
           </div>
         </div>
 
         <div class="form-actions" style="margin-top: 16px;">
-          <button class="btn btn-primary" id="btn-save-animations">💾 保存动画配置</button>
+          <button class="btn btn-primary" id="btn-save-animations">💾 儲存動畫配置</button>
         </div>
       </section>
 
-      <!-- ====== 宠物设置 ====== -->
+      <!-- ====== 寵物設定 ====== -->
       <section id="tab-pet" class="tab-panel">
         <div class="setting-group">
-          <h3>外观设置</h3>
+          <h3>外觀設定</h3>
           <div class="form-group">
             <label for="pet-opacity">透明度</label>
             <div class="range-wrapper">
@@ -112,36 +112,36 @@
             </div>
           </div>
           <div class="form-group">
-            <label for="pet-scale">宠物大小</label>
+            <label for="pet-scale">寵物大小</label>
             <div class="range-wrapper">
               <input type="range" id="pet-scale" min="0.5" max="2" step="0.1" value="1">
               <span class="range-value" id="scale-value">1.0x</span>
             </div>
-            <span class="form-hint">只改变宠物大小。</span>
+            <span class="form-hint">只改變寵物大小。</span>
           </div>
         </div>
 
         <div class="setting-group">
-          <h3>窗口裁剪</h3>
-          <p class="setting-desc">缩小窗口范围，只保留宠物主体。</p>
+          <h3>視窗裁剪</h3>
+          <p class="setting-desc">縮小視窗範圍，只保留寵物主體。</p>
           <div class="form-group">
-            <label for="pet-crop">窗口裁剪比例</label>
+            <label for="pet-crop">視窗裁剪比例</label>
             <div class="range-wrapper">
               <input type="range" id="pet-crop" min="0.25" max="1" step="0.01" value="0.55">
               <span class="range-value" id="crop-value">55%</span>
             </div>
-            <span class="form-hint">越小窗口越紧凑。</span>
+            <span class="form-hint">越小視窗越緊湊。</span>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label for="pet-crop-x">画面水平偏移</label>
+              <label for="pet-crop-x">畫面水平偏移</label>
               <div class="range-wrapper">
                 <input type="range" id="pet-crop-x" min="-40" max="40" step="1" value="0">
                 <span class="range-value" id="crop-x-value">0%</span>
               </div>
             </div>
             <div class="form-group">
-              <label for="pet-crop-y">画面垂直偏移</label>
+              <label for="pet-crop-y">畫面垂直偏移</label>
               <div class="range-wrapper">
                 <input type="range" id="pet-crop-y" min="-40" max="40" step="1" value="0">
                 <span class="range-value" id="crop-y-value">0%</span>
@@ -149,15 +149,15 @@
             </div>
           </div>
           <div class="form-actions">
-            <button class="btn btn-secondary" id="btn-reset-crop">↩️ 重置窗口裁剪</button>
+            <button class="btn btn-secondary" id="btn-reset-crop">↩️ 重置視窗裁剪</button>
           </div>
         </div>
 
         <div class="setting-group">
-          <h3>气泡显示</h3>
-          <p class="setting-desc">调整气泡的大小和位置。</p>
+          <h3>氣泡顯示</h3>
+          <p class="setting-desc">調整氣泡的大小和位置。</p>
           <div class="form-group">
-            <label for="bubble-scale">气泡大小</label>
+            <label for="bubble-scale">氣泡大小</label>
             <div class="range-wrapper">
               <input type="range" id="bubble-scale" min="0.6" max="1.6" step="0.05" value="1">
               <span class="range-value" id="bubble-scale-value">1.00x</span>
@@ -165,127 +165,127 @@
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label for="bubble-offset-x">气泡水平偏移</label>
+              <label for="bubble-offset-x">氣泡水平偏移</label>
               <div class="range-wrapper">
                 <input type="range" id="bubble-offset-x" min="-200" max="200" step="5" value="0">
                 <span class="range-value" id="bubble-x-value">0px</span>
               </div>
             </div>
             <div class="form-group">
-              <label for="bubble-offset-y">气泡垂直偏移</label>
+              <label for="bubble-offset-y">氣泡垂直偏移</label>
               <div class="range-wrapper">
                 <input type="range" id="bubble-offset-y" min="-120" max="200" step="5" value="0">
                 <span class="range-value" id="bubble-y-value">0px</span>
               </div>
             </div>
           </div>
-          <span class="form-hint">负值向上，正值向下。</span>
+          <span class="form-hint">負值向上，正值向下。</span>
           <div class="form-actions">
-            <button class="btn btn-primary" id="btn-preview-bubble">👀 预览气泡</button>
-            <button class="btn btn-secondary" id="btn-reset-bubble">↩️ 重置气泡</button>
+            <button class="btn btn-primary" id="btn-preview-bubble">👀 預覽氣泡</button>
+            <button class="btn btn-secondary" id="btn-reset-bubble">↩️ 重置氣泡</button>
           </div>
         </div>
 
         <div class="setting-group">
-          <h3>余额气泡</h3>
-          <p class="setting-desc">双击桌宠时展示余额。</p>
+          <h3>餘額氣泡</h3>
+          <p class="setting-desc">雙擊桌寵時展示餘額。</p>
           <div class="form-group">
             <label class="switch-label">
-              <span>启用余额气泡</span>
+              <span>啟用餘額氣泡</span>
               <label class="switch">
                 <input type="checkbox" id="balance-enabled">
                 <span class="switch-slider"></span>
               </label>
             </label>
-            <span class="form-hint">关闭后双击会显示下面的自定义语句。</span>
+            <span class="form-hint">關閉後雙擊會顯示下面的自訂語句。</span>
           </div>
           <div class="form-group">
-            <label for="balance-interval">自动展示间隔（分钟）</label>
+            <label for="balance-interval">自動展示間隔（分鐘）</label>
             <input type="number" id="balance-interval" min="0" max="1440" step="1" value="30">
-            <span class="form-hint">填 0 表示只在双击时展示。</span>
+            <span class="form-hint">填 0 表示只在雙擊時展示。</span>
           </div>
           <div class="form-group">
-            <label for="balance-phrases">双击自定义语句</label>
-            <textarea id="balance-phrases" rows="5" placeholder="每行一句，例如：&#10;今天也要加油鸭！&#10;记得起来喝口水~"></textarea>
+            <label for="balance-phrases">雙擊自訂語句</label>
+            <textarea id="balance-phrases" rows="5" placeholder="每行一句，例如：&#10;今天也要加油鴨！&#10;記得起來喝口水~"></textarea>
             <span class="form-hint" id="balance-phrases-hint"></span>
           </div>
           <div class="form-actions">
-            <button class="btn btn-secondary" id="btn-preview-phrase">👀 预览语句</button>
+            <button class="btn btn-secondary" id="btn-preview-phrase">👀 預覽語句</button>
           </div>
         </div>
 
         <div class="setting-group">
-          <h3>行为设置</h3>
+          <h3>行為設定</h3>
           <div class="form-group">
             <label class="switch-label">
-              <span>开机自启动</span>
+              <span>開機自啟動</span>
               <label class="switch">
                 <input type="checkbox" id="pet-auto-start">
                 <span class="switch-slider"></span>
               </label>
             </label>
-            <span class="form-hint">登录系统时自动运行。</span>
+            <span class="form-hint">登入系統時自動執行。</span>
           </div>
         </div>
 
         <div class="form-actions">
-          <button class="btn btn-primary" id="btn-save-pet">💾 保存宠物设置</button>
+          <button class="btn btn-primary" id="btn-save-pet">💾 儲存寵物設定</button>
         </div>
       </section>
 
 
-      <!-- ====== 插件管理 ====== -->
+      <!-- ====== 外掛管理 ====== -->
       <section id="tab-plugins" class="tab-panel">
         <div class="setting-group">
-          <h3>安装插件</h3>
-          <p class="setting-desc">选择或拖入 <code>.dlmpet</code> 插件包；也可以放进插件目录后重新扫描。</p>
+          <h3>安裝外掛</h3>
+          <p class="setting-desc">選擇或拖入 <code>.dlmpet</code> 外掛包；也可以放進外掛目錄後重新掃描。</p>
           <div id="plugin-dropzone" class="plugin-dropzone" tabindex="0" role="button"
-               aria-label="选择或拖入插件包">
+               aria-label="選擇或拖入外掛包">
             <div class="plugin-dropzone-icon">📦</div>
-            <div class="plugin-dropzone-title">把 .dlmpet 插件包拖到这里</div>
-            <div class="plugin-dropzone-hint">或点击选择文件，安装前会先预览。</div>
-            <div id="plugin-user-dir" class="plugin-user-dir">插件目录：读取中…</div>
+            <div class="plugin-dropzone-title">把 .dlmpet 外掛包拖到這裡</div>
+            <div class="plugin-dropzone-hint">或點擊選擇檔案，安裝前會先預覽。</div>
+            <div id="plugin-user-dir" class="plugin-user-dir">外掛目錄：讀取中…</div>
           </div>
           <div class="form-actions">
-            <button class="btn btn-primary" id="btn-install-plugin">📥 选择插件包…</button>
-            <button class="btn btn-secondary" id="btn-open-plugin-dir">📂 打开插件目录</button>
-            <button class="btn btn-secondary" id="btn-reload-plugins">🔄 重新扫描</button>
+            <button class="btn btn-primary" id="btn-install-plugin">📥 選擇外掛包…</button>
+            <button class="btn btn-secondary" id="btn-open-plugin-dir">📂 開啟外掛目錄</button>
+            <button class="btn btn-secondary" id="btn-reload-plugins">🔄 重新掃描</button>
           </div>
           <div id="plugin-install-progress" class="test-result hidden"></div>
         </div>
 
         <div class="setting-group">
-          <h3>插件列表 <span id="plugin-count" class="plugin-count">0</span></h3>
-          <p class="setting-desc">内置插件只能禁用；用户插件可更新或卸载。</p>
+          <h3>外掛列表 <span id="plugin-count" class="plugin-count">0</span></h3>
+          <p class="setting-desc">內建外掛只能停用；使用者外掛可更新或解除安裝。</p>
           <div id="plugin-list" class="plugin-list">
-            <div class="plugin-empty">加载中...</div>
+            <div class="plugin-empty">載入中...</div>
           </div>
         </div>
 
         <div class="setting-group">
           <h3>安全提示</h3>
-          <p class="setting-desc">插件拥有本机权限，请只安装可信来源的插件包。</p>
+          <p class="setting-desc">外掛擁有本機權限，請只安裝可信來源的外掛包。</p>
         </div>
       </section>
 
-      <!-- ====== 关于 ====== -->
+      <!-- ====== 關於 ====== -->
       <section id="tab-about" class="tab-panel">
         <div class="about-content">
           <div class="about-icon">🐾</div>
           <h2>DeskLLMPet</h2>
-          <p class="version">读取中...</p>
+          <p class="version">讀取中...</p>
           <p class="about-desc">
-            一款支持 API 余额气泡、可插件化扩展的交互式桌面宠物应用。
-            <br>基于 Electron 构建，支持 Windows 和 macOS。
+            一款支援 API 餘額氣泡、可外掛化擴充的互動式桌面寵物應用。
+            <br>基於 Electron 構建，支援 Windows 和 macOS。
           </p>
           <div class="about-features">
-            <div class="feature-item"><span class="feature-icon">🎬</span><span>WebM 动画播放</span></div>
-            <div class="feature-item"><span class="feature-icon">💰</span><span>API 余额气泡</span></div>
-            <div class="feature-item"><span class="feature-icon">🧩</span><span>插件化扩展</span></div>
-            <div class="feature-item"><span class="feature-icon">⚙️</span><span>可视化配置</span></div>
+            <div class="feature-item"><span class="feature-icon">🎬</span><span>WebM 動畫播放</span></div>
+            <div class="feature-item"><span class="feature-icon">💰</span><span>API 餘額氣泡</span></div>
+            <div class="feature-item"><span class="feature-icon">🧩</span><span>外掛化擴充</span></div>
+            <div class="feature-item"><span class="feature-icon">⚙️</span><span>視覺化配置</span></div>
           </div>
-          <p class="about-tech">技术栈: Electron + HTML5 + CSS3 + JavaScript</p>
-          <p class="about-tech">运行目录: <span id="about-code-root">读取中...</span></p>
+          <p class="about-tech">技術棧: Electron + HTML5 + CSS3 + JavaScript</p>
+          <p class="about-tech">執行目錄: <span id="about-code-root">讀取中...</span></p>
           <div class="about-links">
             <a href="#" class="about-link" id="about-github-link">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
@@ -298,23 +298,24 @@
   </div>
 
 
-  <!-- 插件安装预览 / 卸载确认 -->
+  <!-- 外掛安裝預覽 / 解除安裝確認 -->
   <div id="plugin-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="plugin-modal-title">
     <div class="modal-backdrop" data-modal-close="1"></div>
     <div class="modal-card">
-      <h2 id="plugin-modal-title">安装插件</h2>
+      <h2 id="plugin-modal-title">安裝外掛</h2>
       <div id="plugin-modal-body" class="modal-body"></div>
       <label id="plugin-trust-row" class="modal-trust hidden">
         <input type="checkbox" id="plugin-trust-check">
-        <span>我确认该插件包来自可信来源</span>
+        <span>我確認該外掛包來自可信來源</span>
       </label>
       <div class="modal-actions">
         <button class="btn btn-secondary" id="plugin-modal-cancel">取消</button>
-        <button class="btn btn-primary" id="plugin-modal-confirm" disabled>安装</button>
+        <button class="btn btn-primary" id="plugin-modal-confirm" disabled>安裝</button>
       </div>
     </div>
   </div>
 
+  <script src="animation-names.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>

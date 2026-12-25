@@ -1,10 +1,10 @@
 /**
- * 桌宠样式
- * 透明背景、无边框；窗口只显示动画中间一块（窗口裁剪）
- * 气泡与右键菜单都由独立窗口负责，所以这里只有桌宠本身
+ * 桌寵樣式
+ * 透明背景、無邊框；視窗只顯示動畫中間一塊（視窗裁剪）
+ * 氣泡與右鍵選單都由獨立視窗負責，所以這裡只有桌寵本身
  */
 
-/* ====== 全局重置 ====== */
+/* ====== 全域重置 ====== */
 * {
   margin: 0;
   padding: 0;
@@ -19,25 +19,25 @@ html, body {
   user-select: none;
   -webkit-user-select: none;
   cursor: grab;
-  /* 注意：这里不能声明 -webkit-app-region，否则 macOS 上的拖拽区域视图会拦截文件拖入事件 */
+  /* 注意：這裡不能宣告 -webkit-app-region，否則 macOS 上的拖曳區域檢視會攔截檔案拖入事件 */
 }
 
-/* ====== 桌宠容器（窗口裁剪框） ====== */
+/* ====== 桌寵容器（視窗裁剪框） ====== */
 #pet-container {
   width: 100%;
   height: 100%;
   position: relative;
-  overflow: hidden; /* 关键：超出窗口的动画部分直接裁掉 */
-  /* 拖拽通过 JS 实现，不使用 CSS drag region，否则会拦截鼠标事件 */
+  overflow: hidden; /* 關鍵：超出視窗的動畫部分直接裁掉 */
+  /* 拖曳透過 JS 實現，不使用 CSS drag region，否則會攔截滑鼠事件 */
 }
 
-/* 视频播放时显示抓取光标 */
+/* 影片播放時顯示抓取游標 */
 #pet-container:active {
   cursor: grabbing;
 }
 
-/* ====== 视频元素 ====== */
-/* 动画本身按 (100% / 裁剪比例) 渲染：窗口变小，宠物大小不变，只是周围背景被裁掉 */
+/* ====== 影片元素 ====== */
+/* 動畫本身按 (100% / 裁剪比例) 渲染：視窗變小，寵物大小不變，只是周圍背景被裁掉 */
 #pet-video {
   position: absolute;
   left: 50%;
@@ -46,19 +46,19 @@ html, body {
   height: calc(100% / var(--pet-crop, 1));
   object-fit: contain;
   background: transparent;
-  /* 禁止拖拽图片 */
+  /* 禁止拖曳圖片 */
   -webkit-user-drag: none;
   pointer-events: none;
   transition: opacity 0.2s ease;
   transform: translate(-50%, -50%) translate(var(--pet-offset-x, 0%), var(--pet-offset-y, 0%));
 }
 
-/* 视频切换时的淡入淡出效果 */
+/* 影片切換時的淡入淡出效果 */
 #pet-video.switching {
   opacity: 0.5;
 }
 
-/* ====== 状态指示器 ====== */
+/* ====== 狀態指示器 ====== */
 #status-indicator {
   position: absolute;
   top: 6px;

@@ -1,22 +1,22 @@
 /**
- * 对话数据管理（插件私有）
- * 数据存放在插件自己的存储里（<userData>/plugins/llm-chat/data.json），
- * 与本体 DeskLLMPet 的配置完全隔离
+ * 對話資料管理（外掛私有）
+ * 資料存放在外掛自己的儲存裡（<userData>/plugins/llm-chat/data.json），
+ * 與本體 DeskLLMPet 的配置完全隔離
  */
 
-/** 单个对话保存的消息上限（防止无限增长撑爆配置文件） */
+/** 單個對話儲存的訊息上限（防止無限增長撐爆配置檔案） */
 const MAX_MESSAGES_PER_CONVERSATION = 500;
-/** 对话数量上限（超出时丢弃最久未更新的） */
+/** 對話數量上限（超出時丟棄最久未更新的） */
 const MAX_CONVERSATIONS = 100;
 
 function genId() {
   return `conv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/** 用第一条用户消息生成标题 */
+/** 用第一條使用者訊息生成標題 */
 function inferTitle(content) {
   const text = String(content || '').replace(/\s+/g, ' ').trim();
-  if (!text) return '新对话';
+  if (!text) return '新對話';
   return text.length > 24 ? `${text.slice(0, 24)}…` : text;
 }
 
@@ -30,8 +30,8 @@ function normalizeMessage(message) {
 }
 
 /**
- * 创建对话仓库
- * @param {Object} store 插件存储（需实现 get/set）
+ * 建立對話倉庫
+ * @param {Object} store 外掛儲存（需實現 get/set）
  */
 function createConversationStore(store) {
   function readAll() {
@@ -47,7 +47,7 @@ function createConversationStore(store) {
     return readAll()
       .map((conv) => ({
         id: conv.id,
-        title: conv.title || '新对话',
+        title: conv.title || '新對話',
         createdAt: conv.createdAt || 0,
         updatedAt: conv.updatedAt || 0,
         messageCount: Array.isArray(conv.messages) ? conv.messages.length : 0
@@ -60,7 +60,7 @@ function createConversationStore(store) {
     if (!conv) return null;
     return {
       id: conv.id,
-      title: conv.title || '新对话',
+      title: conv.title || '新對話',
       createdAt: conv.createdAt || 0,
       updatedAt: conv.updatedAt || 0,
       messages: (Array.isArray(conv.messages) ? conv.messages : []).map(normalizeMessage)
@@ -71,7 +71,7 @@ function createConversationStore(store) {
     const now = Date.now();
     const conv = {
       id: genId(),
-      title: String(title || '新对话').trim() || '新对话',
+      title: String(title || '新對話').trim() || '新對話',
       createdAt: now,
       updatedAt: now,
       messages: []
@@ -119,7 +119,7 @@ function createConversationStore(store) {
   }
 
   /**
-   * 追加一条消息
+   * 追加一條訊息
    * @returns {{ conversation: Object|null, message: Object|null }}
    */
   function addMessage(id, message) {
@@ -135,7 +135,8 @@ function createConversationStore(store) {
     }
     all[idx].messages = messages;
     all[idx].updatedAt = normalized.timestamp;
-    if ((!all[idx].title || all[idx].title === '新对话') && normalized.role === 'user') {
+    // 舊版存下的預設標題是簡體「新对话」，一併視為未命名
+    if ((!all[idx].title || ['新對話', '新对话'].includes(all[idx].title)) && normalized.role === 'user') {
       all[idx].title = inferTitle(normalized.content);
     }
 

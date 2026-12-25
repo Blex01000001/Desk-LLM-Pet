@@ -1,17 +1,17 @@
 /**
- * AI 对话插件（主进程入口）
+ * AI 對話外掛（主行程入口）
  * ============================================================================
- * 通过宿主 ctx 获得全部能力（IPC / 存储 / 窗口 / 设置），
- * 不直接依赖本体的任何模块，删除本目录即可完全下线该功能。
+ * 透過宿主 ctx 獲得全部能力（IPC / 儲存 / 視窗 / 設定），
+ * 不直接依賴本體的任何模組，刪除本目錄即可完全下線該功能。
  */
 
 const { requestChat, testConnection, resolveChatEndpoint } = require('./chat-client');
 const { createConversationStore } = require('./conversations');
 const { createChatWindow } = require('./chat-window');
 
-/** 默认系统提示词 */
+/** 預設系統提示詞 */
 const DEFAULT_SYSTEM_PROMPT =
-  '你是 DeskLLMPet 的桌面宠物助手，名字叫「大肥鱼」。回答简洁、友好、有条理；能用列表就用列表。';
+  '你是 DeskLLMPet 的桌面寵物助手，名字叫「大肥魚」。回答簡潔、友好、有條理；能用列表就用列表。';
 
 /** requestId -> { cancel } */
 const pending = new Map();
@@ -20,7 +20,7 @@ const pending = new Map();
 // 配置解析
 // ============================================================================
 
-/** 读取本体共享配置（只读，作为缺省回退；拿不到就返回空对象） */
+/** 讀取本體共享配置（唯讀，作為預設回退；拿不到就返回空物件） */
 function sharedConfig(ctx) {
   try {
     const shared = ctx.host && typeof ctx.host.getSharedLLMConfig === 'function' ? ctx.host.getSharedLLMConfig() : null;
@@ -31,9 +31,9 @@ function sharedConfig(ctx) {
 }
 
 /**
- * 合并插件自身设置与本体共享配置，得到一次请求所需的完整配置
- * @param {Object} ctx 插件上下文
- * @param {Object} [override] 覆盖值（设置页未保存的表单值）
+ * 合併外掛自身設定與本體共享配置，得到一次請求所需的完整配置
+ * @param {Object} ctx 外掛上下文
+ * @param {Object} [override] 覆蓋值（設定頁未儲存的表單值）
  */
 function buildConfig(ctx, override) {
   const stored = ctx.settings.get() || {};
@@ -56,7 +56,7 @@ function buildConfig(ctx, override) {
   };
 }
 
-/** 暴露给渲染进程的配置（不含 API Key 明文） */
+/** 暴露給渲染行程的配置（不含 API Key 明文） */
 function publicConfig(ctx) {
   const stored = ctx.settings.get() || {};
   const shared = sharedConfig(ctx);
@@ -65,7 +65,7 @@ function publicConfig(ctx) {
   let endpoint = cfg.apiEndpoint;
   try {
     endpoint = resolveChatEndpoint(cfg.apiEndpoint);
-  } catch (e) { /* 地址非法时原样展示，便于用户排查 */ }
+  } catch (e) { /* 地址非法時原樣展示，便於使用者排查 */ }
 
   const keyFrom = String(stored.apiKey || '').trim()
     ? 'plugin'
@@ -80,7 +80,7 @@ function publicConfig(ctx) {
   };
 }
 
-/** 会话摘要（不含消息体，用于侧边栏） */
+/** 會話摘要（不含訊息體，用於側邊欄） */
 function summaryOf(conversation) {
   if (!conversation) return null;
   return {
@@ -102,7 +102,7 @@ function windowOf(ctx, event) {
 }
 
 // ============================================================================
-// 激活 / 卸载
+// 啟用 / 解除安裝
 // ============================================================================
 
 let conversations = null;
@@ -114,7 +114,7 @@ module.exports = {
       activeConversationId: null
     }));
 
-    // ---------- 打开窗口（来自桌宠右键菜单 / 托盘菜单） ----------
+    // ---------- 開啟視窗（來自桌寵右鍵選單 / 系統匣選單） ----------
     ctx.onCommand((command) => {
       if (command === 'open-chat') {
         createChatWindow(ctx);
@@ -123,10 +123,10 @@ module.exports = {
       ctx.warn(`未知命令: ${command}`);
     });
 
-    // ---------- 渲染进程：读取配置 ----------
+    // ---------- 渲染行程：讀取配置 ----------
     ctx.ipc.handle('get-config', () => publicConfig(ctx));
 
-    // ---------- 渲染进程：会话管理 ----------
+    // ---------- 渲染行程：會話管理 ----------
     ctx.ipc.handle('list-conversations', () => conversations.list());
 
     ctx.ipc.handle('get-active-conversation', () => {
@@ -137,7 +137,7 @@ module.exports = {
     });
 
     ctx.ipc.handle('create-conversation', (event, title) => {
-      const conversation = conversations.create(typeof title === 'string' ? title : '新对话');
+      const conversation = conversations.create(typeof title === 'string' ? title : '新對話');
       return { conversation, list: conversations.list() };
     });
 
@@ -164,10 +164,10 @@ module.exports = {
       return { conversation, list: conversations.list() };
     });
 
-    // ---------- 渲染进程：发送消息（单向 + 事件回推） ----------
+    // ---------- 渲染行程：傳送訊息（單向 + 事件回推） ----------
     ctx.ipc.on('send-message', (event, payload) => {
       handleSendMessage(ctx, payload).catch((e) => {
-        ctx.warn('send-message 处理异常:', e.message);
+        ctx.warn('send-message 處理異常:', e.message);
         const requestId = String((payload && payload.requestId) || '');
         if (requestId) ctx.ipc.send('stream-error', { requestId, error: e.message });
       });
@@ -179,7 +179,7 @@ module.exports = {
       if (handle) handle.cancel();
     });
 
-    // ---------- 渲染进程：窗口控制 ----------
+    // ---------- 渲染行程：視窗控制 ----------
     ctx.ipc.handle('minimize-window', (event) => {
       const win = windowOf(ctx, event);
       if (win) win.minimize();
@@ -192,7 +192,7 @@ module.exports = {
       return { success: !!win };
     });
 
-    // ---------- 渲染进程：打开本体设置页 ----------
+    // ---------- 渲染行程：開啟本體設定頁 ----------
     ctx.ipc.handle('open-host-settings', () => {
       try {
         if (ctx.host && typeof ctx.host.openSettings === 'function') {
@@ -200,31 +200,31 @@ module.exports = {
           return { success: true };
         }
       } catch (e) { /* 忽略 */ }
-      return { success: false, error: '当前宿主不支持打开设置页' };
+      return { success: false, error: '當前宿主不支援開啟設定頁' };
     });
 
-    // ---------- 设置页动作：测试连接 ----------
+    // ---------- 設定頁動作：測試連線 ----------
     ctx.onSettingsAction(async (actionId, values) => {
-      if (actionId !== 'test') return { success: false, error: `未实现的动作: ${actionId}` };
+      if (actionId !== 'test') return { success: false, error: `未實現的動作: ${actionId}` };
       const config = buildConfig(ctx, values);
-      if (!config.apiKey) return { success: false, error: '请先填写 API Key' };
+      if (!config.apiKey) return { success: false, error: '請先填寫 API Key' };
       try {
         const reply = await testConnection(config);
-        return { success: true, message: `✅ 连接成功，模型回复：${reply || '(空回复)'}` };
+        return { success: true, message: `✅ 連線成功，模型回覆：${reply || '(空回覆)'}` };
       } catch (e) {
-        return { success: false, error: `❌ 连接失败：${e.message}` };
+        return { success: false, error: `❌ 連線失敗：${e.message}` };
       }
     });
 
-    // ---------- 设置变更：同步给已打开的对话窗口 ----------
+    // ---------- 設定變更：同步給已開啟的對話視窗 ----------
     ctx.onSettingsChanged(() => {
       ctx.ipc.send('config-changed', publicConfig(ctx));
     });
 
-    // ---------- 卸载清理 ----------
+    // ---------- 解除安裝清理 ----------
     ctx.onDeactivate(() => cancelAllPending());
 
-    ctx.log('已就绪（对话窗口按需创建）');
+    ctx.log('已就緒（對話視窗按需建立）');
   },
 
   deactivate() {
@@ -232,7 +232,7 @@ module.exports = {
   }
 };
 
-/** 取消所有进行中的请求 */
+/** 取消所有進行中的請求 */
 function cancelAllPending() {
   for (const handle of pending.values()) {
     try { handle.cancel(); } catch (e) { /* 忽略 */ }
@@ -241,7 +241,7 @@ function cancelAllPending() {
 }
 
 /**
- * 处理一次发送消息：落库 -> 组装上下文 -> 请求 -> 事件回推
+ * 處理一次傳送訊息：落庫 -> 組裝上下文 -> 請求 -> 事件回推
  */
 async function handleSendMessage(ctx, payload) {
   const requestId = String((payload && payload.requestId) || '');
@@ -250,15 +250,15 @@ async function handleSendMessage(ctx, payload) {
 
   if (!requestId) throw new Error('缺少 requestId');
   if (!content) {
-    ctx.ipc.send('stream-error', { requestId, error: '消息内容为空' });
+    ctx.ipc.send('stream-error', { requestId, error: '訊息內容為空' });
     return;
   }
 
   let conversation = requestedId ? conversations.get(requestedId) : null;
-  if (!conversation) conversation = conversations.create('新对话');
+  if (!conversation) conversation = conversations.create('新對話');
   conversations.setActive(conversation.id);
 
-  // 保存用户消息
+  // 儲存使用者訊息
   const saved = conversations.addMessage(conversation.id, { role: 'user', content });
   ctx.ipc.send('conversation-updated', {
     conversationId: conversation.id,
@@ -270,12 +270,12 @@ async function handleSendMessage(ctx, payload) {
     ctx.ipc.send('stream-error', {
       requestId,
       conversationId: conversation.id,
-      error: '尚未配置 API Key，请在「设置 → AI 对话」中填写'
+      error: '尚未配置 API Key，請在「設定 → AI 對話」中填寫'
     });
     return;
   }
 
-  // 组装请求上下文：系统提示词 + 该会话全部历史
+  // 組裝請求上下文：系統提示詞 + 該會話全部歷史
   const history = conversations.get(conversation.id);
   const messages = [
     { role: 'system', content: config.systemPrompt },
@@ -304,7 +304,7 @@ async function handleSendMessage(ctx, payload) {
       ctx.ipc.send('stream-error', {
         requestId,
         conversationId: conversation.id,
-        error: (e && e.message) || '未知错误'
+        error: (e && e.message) || '未知錯誤'
       });
     }
   } finally {

@@ -1,8 +1,8 @@
 {
   "id": "llm-chat",
-  "name": "AI 对话",
+  "name": "AI 對話",
   "version": "1.0.0",
-  "description": "独立的 AI 对话窗口，支持多会话、流式回复和本地保存。",
+  "description": "獨立的 AI 對話視窗，支援多會話、串流回覆和本地儲存。",
   "author": "isKage",
   "apiVersion": 1,
   "main": "main.js",
@@ -10,15 +10,15 @@
   "enabled": true,
   "contributes": {
     "petMenu": [
-      { "command": "open-chat", "label": "AI 对话", "icon": "💬", "order": 10 }
+      { "command": "open-chat", "label": "AI 對話", "icon": "💬", "order": 10 }
     ],
     "trayMenu": [
-      { "command": "open-chat", "label": "AI 对话", "icon": "💬", "order": 10 }
+      { "command": "open-chat", "label": "AI 對話", "icon": "💬", "order": 10 }
     ],
     "settings": {
-      "title": "AI 对话",
+      "title": "AI 對話",
       "icon": "💬",
-      "description": "独立配置 AI 对话；留空则使用本体的 API 配置。",
+      "description": "獨立配置 AI 對話；留空則使用本體的 API 配置。",
       "fields": [
         {
           "key": "apiKey",
@@ -26,7 +26,7 @@
           "type": "password",
           "default": "",
           "placeholder": "sk-xxxxxxxxxxxxxxxx",
-          "hint": "留空则使用「API 配置」中的 Key。"
+          "hint": "留空則使用「API 配置」中的 Key。"
         },
         {
           "key": "apiEndpoint",
@@ -34,7 +34,7 @@
           "type": "text",
           "default": "",
           "placeholder": "https://api.deepseek.com",
-          "hint": "留空则使用「API 配置」中的地址。"
+          "hint": "留空則使用「API 配置」中的地址。"
         },
         {
           "key": "model",
@@ -46,42 +46,42 @@
         },
         {
           "key": "temperature",
-          "label": "随机性",
+          "label": "隨機性",
           "type": "number",
           "default": 0.7,
           "min": 0,
           "max": 2,
           "step": 0.1,
-          "hint": "越大回答越发散。"
+          "hint": "越大回答越發散。"
         },
         {
           "key": "maxTokens",
-          "label": "单次回复上限",
+          "label": "單次回覆上限",
           "type": "number",
           "default": 2048,
           "min": 1,
           "max": 65536,
           "step": 1,
-          "hint": "单次回复的最大长度。"
+          "hint": "單次回覆的最大長度。"
         },
         {
           "key": "stream",
-          "label": "流式输出",
+          "label": "串流輸出",
           "type": "boolean",
           "default": true,
-          "hint": "开启后逐字显示。"
+          "hint": "開啟後逐字顯示。"
         },
         {
           "key": "systemPrompt",
-          "label": "系统提示词",
+          "label": "系統提示詞",
           "type": "textarea",
-          "default": "你是 DeskLLMPet 的桌面宠物助手，名字叫「大肥鱼」。回答简洁、友好、有条理；能用列表就用列表。",
+          "default": "你是 DeskLLMPet 的桌面寵物助手，名字叫「大肥魚」。回答簡潔、友好、有條理；能用列表就用列表。",
           "rows": 3,
-          "hint": "定义 AI 的身份和回答风格。"
+          "hint": "定義 AI 的身份和回答風格。"
         }
       ],
       "actions": [
-        { "id": "test", "label": "🔗 测试连接", "style": "secondary" }
+        { "id": "test", "label": "🔗 測試連線", "style": "secondary" }
       ]
     }
   }

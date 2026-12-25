@@ -1,20 +1,20 @@
 /**
- * 插件安装器
+ * 外掛安裝器
  * ============================================================================
- * 负责「一个插件包 → userData/plugins/<id>/」的全部文件操作：
- *   - inspectPackage：只读校验（预览用），不解压；
- *   - installPackage：解压到 .staging、校验、原子替换；
- *   - uninstallPackage：删除插件目录（Windows 占用时移入 .trash）；
- *   - scanPendingPackages：扫描插件目录顶层的 .dlmpet/.zip 并自动安装；
- *   - sweepTempDirs：清理过期的 .staging / .trash。
+ * 負責「一個外掛包 → userData/plugins/<id>/」的全部檔案操作：
+ *   - inspectPackage：唯讀校驗（預覽用），不解壓；
+ *   - installPackage：解壓到 .staging、校驗、原子替換；
+ *   - uninstallPackage：刪除外掛目錄（Windows 佔用時移入 .trash）；
+ *   - scanPendingPackages：掃描外掛目錄頂層的 .dlmpet/.zip 並自動安裝；
+ *   - sweepTempDirs：清理過期的 .staging / .trash。
  *
- * 安全边界：
- *   - 拒绝绝对路径、`..`、反斜杠、Windows 保留名、symlink、加密条目；
- *   - 限制包大小 / 解压总量 / 条目数 / 单文件大小；
- *   - 解压后再次校验清单与入口文件；
- *   - 只允许删除 userPluginsDir 内部的目录。
+ * 安全邊界：
+ *   - 拒絕絕對路徑、`..`、反斜槓、Windows 保留名、symlink、加密條目；
+ *   - 限制包大小 / 解壓總量 / 條目數 / 單檔案大小；
+ *   - 解壓後再次校驗清單與入口檔案；
+ *   - 只允許刪除 userPluginsDir 內部的目錄。
  *
- * 本模块不依赖 Electron，方便 `npm run check` 直接测试。
+ * 本模組不依賴 Electron，方便 `npm run check` 直接測試。
  */
 
 const fs = require('fs');
@@ -28,10 +28,10 @@ const {
   isPathInside
 } = require('./manifest');
 
-/** 接受的插件包扩展名 */
+/** 接受的外掛包副檔名 */
 const PACKAGE_EXTENSIONS = ['.dlmpet', '.zip'];
 
-/** 默认限制 */
+/** 預設限制 */
 const DEFAULT_LIMITS = {
   maxPackageBytes: 20 * 1024 * 1024,
   maxTotalBytes: 100 * 1024 * 1024,
@@ -41,7 +41,7 @@ const DEFAULT_LIMITS = {
   maxPathLength: 240
 };
 
-/** 内部目录名（以 . 开头，宿主发现时会忽略） */
+/** 內部目錄名（以 . 開頭，宿主發現時會忽略） */
 const INTERNAL_DIRS = {
   staging: '.staging',
   trash: '.trash',
@@ -75,13 +75,13 @@ function fail(code, message, cause) {
   throw new InstallerError(code, message, cause);
 }
 
-/** 懒加载 adm-zip：依赖缺失时只影响安装功能 */
+/** 懶載入 adm-zip：依賴缺失時只影響安裝功能 */
 function loadAdmZip() {
   try {
     // eslint-disable-next-line global-require
     return require('adm-zip');
   } catch (e) {
-    throw new InstallerError('INSTALLER_UNAVAILABLE', '插件安装组件不可用（缺少 adm-zip）', e);
+    throw new InstallerError('INSTALLER_UNAVAILABLE', '外掛安裝元件不可用（缺少 adm-zip）', e);
   }
 }
 
@@ -93,7 +93,7 @@ function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
-/** 创建插件目录下的内部目录 */
+/** 建立外掛目錄下的內部目錄 */
 function ensurePluginDirs(userPluginsDir) {
   ensureDir(userPluginsDir);
   for (const name of Object.values(INTERNAL_DIRS)) {
@@ -110,16 +110,16 @@ function isPackageFile(filePath) {
 }
 
 // ============================================================================
-// ZIP 条目安全
+// ZIP 條目安全
 // ============================================================================
 
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
 
 /**
- * 校验 zip 条目相对路径是否安全（纯函数，便于单测）。
+ * 校驗 zip 條目相對路徑是否安全（純函式，便於單測）。
  * @param {string} rawName
  * @param {{maxPathLength?: number}} [options]
- * @returns {string|null} 规范化后的相对路径；不安全返回 null
+ * @returns {string|null} 規範化後的相對路徑；不安全返回 null
  */
 function normalizeEntryName(rawName, options = {}) {
   const maxPathLength = options.maxPathLength || DEFAULT_LIMITS.maxPathLength;
@@ -145,7 +145,7 @@ function normalizeEntryName(rawName, options = {}) {
   return isDir ? `${name}/` : name;
 }
 
-/** 归档内应忽略的垃圾条目 */
+/** 歸檔內應忽略的垃圾條目 */
 function shouldIgnoreEntry(name) {
   if (!name) return true;
   if (name === '__MACOSX/' || name.startsWith('__MACOSX/')) return true;
@@ -153,7 +153,7 @@ function shouldIgnoreEntry(name) {
   return base === '.DS_Store' || base === 'Thumbs.db';
 }
 
-/** 从 entry 的 header 判断是否是符号链接 / 特殊文件 */
+/** 從 entry 的 header 判斷是否是符號連結 / 特殊檔案 */
 function entryMode(entry) {
   const raw = Number(entry && entry.header && entry.header.attr);
   if (!Number.isFinite(raw) || raw === 0) return 0;
@@ -188,11 +188,11 @@ function entryIsEncrypted(entry) {
 }
 
 // ============================================================================
-// 只读检查
+// 唯讀檢查
 // ============================================================================
 
 /**
- * 读取 zip 条目并做大小/路径/类型校验。
+ * 讀取 zip 條目並做大小/路徑/型別校驗。
  * @param {string} packagePath
  * @param {Object} options
  * @returns {{zip: Object, entries: Array, packageBytes: number, packageHash: string, limits: Object}}
@@ -200,18 +200,18 @@ function entryIsEncrypted(entry) {
 function openPackage(packagePath, options = {}) {
   const limits = limitsOf(options);
   if (!isPackageFile(packagePath)) {
-    fail(ERROR_CODES.INVALID_PACKAGE, `不支持的插件包扩展名: ${path.extname(packagePath) || '(无)'}`);
+    fail(ERROR_CODES.INVALID_PACKAGE, `不支援的外掛包副檔名: ${path.extname(packagePath) || '(無)'}`);
   }
 
   let stat;
   try {
     stat = fs.statSync(packagePath);
   } catch (e) {
-    fail(ERROR_CODES.NOT_FOUND, `插件包不存在: ${packagePath}`, e);
+    fail(ERROR_CODES.NOT_FOUND, `外掛包不存在: ${packagePath}`, e);
   }
-  if (!stat.isFile()) fail(ERROR_CODES.INVALID_PACKAGE, '插件包必须是文件');
+  if (!stat.isFile()) fail(ERROR_CODES.INVALID_PACKAGE, '外掛包必須是檔案');
   if (stat.size > limits.maxPackageBytes) {
-    fail(ERROR_CODES.TOO_LARGE, `插件包超过大小限制（${formatBytes(stat.size)} > ${formatBytes(limits.maxPackageBytes)}）`);
+    fail(ERROR_CODES.TOO_LARGE, `外掛包超過大小限制（${formatBytes(stat.size)} > ${formatBytes(limits.maxPackageBytes)}）`);
   }
 
   let zip;
@@ -220,39 +220,39 @@ function openPackage(packagePath, options = {}) {
     zip = new AdmZip(packagePath);
   } catch (e) {
     if (e instanceof InstallerError) throw e;
-    fail(ERROR_CODES.INVALID_PACKAGE, `无法读取插件包（不是有效的 ZIP？）: ${e.message}`, e);
+    fail(ERROR_CODES.INVALID_PACKAGE, `無法讀取外掛包（不是有效的 ZIP？）: ${e.message}`, e);
   }
 
   const entries = zip.getEntries();
   if (!Array.isArray(entries) || entries.length === 0) {
-    fail(ERROR_CODES.INVALID_PACKAGE, '插件包是空的');
+    fail(ERROR_CODES.INVALID_PACKAGE, '外掛包是空的');
   }
   if (entries.length > limits.maxEntries) {
-    fail(ERROR_CODES.TOO_LARGE, `插件包条目过多（${entries.length} > ${limits.maxEntries}）`);
+    fail(ERROR_CODES.TOO_LARGE, `外掛包條目過多（${entries.length} > ${limits.maxEntries}）`);
   }
 
   for (const entry of entries) {
     const normalized = normalizeEntryName(entry.entryName, { maxPathLength: limits.maxPathLength });
     if (!normalized) {
-      fail(ERROR_CODES.UNSAFE_ENTRY, `插件包包含不安全的路径: ${entry.entryName}`);
+      fail(ERROR_CODES.UNSAFE_ENTRY, `外掛包包含不安全的路徑: ${entry.entryName}`);
     }
     if (shouldIgnoreEntry(normalized)) continue;
     if (entryIsEncrypted(entry)) {
-      fail(ERROR_CODES.UNSAFE_ENTRY, `插件包包含加密条目: ${normalized}`);
+      fail(ERROR_CODES.UNSAFE_ENTRY, `外掛包包含加密條目: ${normalized}`);
     }
     if (isSymlinkEntry(entry)) {
-      fail(ERROR_CODES.UNSAFE_ENTRY, `插件包包含符号链接: ${normalized}`);
+      fail(ERROR_CODES.UNSAFE_ENTRY, `外掛包包含符號連結: ${normalized}`);
     }
     if (isSpecialEntry(entry)) {
-      fail(ERROR_CODES.UNSAFE_ENTRY, `插件包包含特殊文件: ${normalized}`);
+      fail(ERROR_CODES.UNSAFE_ENTRY, `外掛包包含特殊檔案: ${normalized}`);
     }
     if (!entry.isDirectory) {
       const method = entryMethod(entry);
       if (method !== 0 && method !== 8) {
-        fail(ERROR_CODES.INVALID_PACKAGE, `不支持的压缩方式 (${method}): ${normalized}`);
+        fail(ERROR_CODES.INVALID_PACKAGE, `不支援的壓縮方式 (${method}): ${normalized}`);
       }
       if (entrySize(entry) > limits.maxFileBytes) {
-        fail(ERROR_CODES.TOO_LARGE, `单个文件超过限制: ${normalized}`);
+        fail(ERROR_CODES.TOO_LARGE, `單個檔案超過限制: ${normalized}`);
       }
     }
   }
@@ -266,7 +266,7 @@ function openPackage(packagePath, options = {}) {
   };
 }
 
-/** 从条目列表里定位 plugin.json 与包根前缀 */
+/** 從條目列表裡定位 plugin.json 與包根前綴 */
 function locateManifest(entries) {
   const candidates = [];
   let totalBytes = 0;
@@ -286,10 +286,10 @@ function locateManifest(entries) {
   }
 
   if (candidates.length === 0) {
-    fail(ERROR_CODES.INVALID_PACKAGE, '插件包根目录缺少 plugin.json');
+    fail(ERROR_CODES.INVALID_PACKAGE, '外掛包根目錄缺少 plugin.json');
   }
   if (candidates.length > 1) {
-    fail(ERROR_CODES.INVALID_PACKAGE, `插件包包含多个 plugin.json: ${candidates.map((c) => c.name).join(', ')}`);
+    fail(ERROR_CODES.INVALID_PACKAGE, `外掛包包含多個 plugin.json: ${candidates.map((c) => c.name).join(', ')}`);
   }
 
   return { candidate: candidates[0], totalBytes, fileCount };
@@ -297,34 +297,34 @@ function locateManifest(entries) {
 
 function readManifestFromEntry(entry, limits) {
   if (entrySize(entry) > limits.maxManifestBytes) {
-    fail(ERROR_CODES.TOO_LARGE, 'plugin.json 过大');
+    fail(ERROR_CODES.TOO_LARGE, 'plugin.json 過大');
   }
   let text;
   try {
     text = entry.getData().toString('utf8');
   } catch (e) {
-    fail(ERROR_CODES.INVALID_PACKAGE, `无法读取 plugin.json: ${e.message}`, e);
+    fail(ERROR_CODES.INVALID_PACKAGE, `無法讀取 plugin.json: ${e.message}`, e);
   }
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   try {
     return JSON.parse(text);
   } catch (e) {
-    fail(ERROR_CODES.INVALID_PACKAGE, `plugin.json 解析失败: ${e.message}`, e);
+    fail(ERROR_CODES.INVALID_PACKAGE, `plugin.json 解析失敗: ${e.message}`, e);
   }
 }
 
 /**
- * 只读检查插件包（不落盘）。
+ * 唯讀檢查外掛包（不落盤）。
  * @param {string} packagePath
  * @param {Object} [options]
- * @returns {Object} 预览信息
+ * @returns {Object} 預覽資訊
  */
 function inspectPackage(packagePath, options = {}) {
   const opened = openPackage(packagePath, options);
   const { candidate, totalBytes, fileCount } = locateManifest(opened.entries);
   const limits = opened.limits;
   if (totalBytes > limits.maxTotalBytes) {
-    fail(ERROR_CODES.TOO_LARGE, `插件包解压后超过限制（${formatBytes(totalBytes)} > ${formatBytes(limits.maxTotalBytes)}）`);
+    fail(ERROR_CODES.TOO_LARGE, `外掛包解壓後超過限制（${formatBytes(totalBytes)} > ${formatBytes(limits.maxTotalBytes)}）`);
   }
 
   const rawManifest = readManifestFromEntry(candidate.entry, limits);
@@ -336,10 +336,10 @@ function inspectPackage(packagePath, options = {}) {
     fail(ERROR_CODES.INVALID_PACKAGE, e.message, e);
   }
   if (!isValidSemver(manifest.version)) {
-    fail(ERROR_CODES.INVALID_PACKAGE, `version 必须是 semver（如 1.0.0）: ${manifest.version}`);
+    fail(ERROR_CODES.INVALID_PACKAGE, `version 必須是 semver（如 1.0.0）: ${manifest.version}`);
   }
 
-  // 清单声明的入口必须在包里（大小写不敏感，兼容 Windows 打包）
+  // 清單宣告的入口必須在包裡（大小寫不敏感，相容 Windows 打包）
   const names = new Set(
     opened.entries
       .map((entry) => normalizeEntryName(entry.entryName))
@@ -353,24 +353,24 @@ function inspectPackage(packagePath, options = {}) {
   for (const rel of required) {
     const full = `${rootPrefix}${rel}`.toLowerCase();
     if (!lowerNames.has(full)) {
-      fail(ERROR_CODES.INVALID_PACKAGE, `清单声明的文件不在包内: ${rel}`);
+      fail(ERROR_CODES.INVALID_PACKAGE, `清單宣告的檔案不在包內: ${rel}`);
     }
   }
 
-  // 包内只能是根目录或唯一包装目录下的文件
+  // 包內只能是根目錄或唯一包裝目錄下的檔案
   if (rootPrefix) {
     for (const name of names) {
       if (!name.startsWith(rootPrefix)) {
-        fail(ERROR_CODES.INVALID_PACKAGE, `插件包根目录与包装目录混放: ${name}`);
+        fail(ERROR_CODES.INVALID_PACKAGE, `外掛包根目錄與包裝目錄混放: ${name}`);
       }
     }
   }
 
   const warnings = [];
-  if (manifest.author === '') warnings.push('清单未填写 author');
-  if (rootPrefix) warnings.push(`插件包外层有一层目录 ${rootPrefix.replace(/\/$/, '')}，安装时会自动去掉`);
+  if (manifest.author === '') warnings.push('清單未填寫 author');
+  if (rootPrefix) warnings.push(`外掛包外層有一層目錄 ${rootPrefix.replace(/\/$/, '')}，安裝時會自動去掉`);
   if ([...names].some((name) => name.startsWith(`${rootPrefix}node_modules/`))) {
-    warnings.push('插件包包含 node_modules，安装包体积可能较大');
+    warnings.push('外掛包包含 node_modules，安裝包體積可能較大');
   }
 
   return {
@@ -388,7 +388,7 @@ function inspectPackage(packagePath, options = {}) {
 }
 
 // ============================================================================
-// 安装
+// 安裝
 // ============================================================================
 
 function formatBytes(bytes) {
@@ -402,7 +402,7 @@ function safeBaseName(name) {
   return String(name || '').replace(/[^a-z0-9._-]/gi, '_') || 'plugin';
 }
 
-/** 读取 userPluginsDir 下某个目录里的清单 id（失败返回 null） */
+/** 讀取 userPluginsDir 下某個目錄裡的清單 id（失敗返回 null） */
 function readDirManifestId(dir) {
   try {
     const raw = JSON.parse(fs.readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
@@ -413,7 +413,7 @@ function readDirManifestId(dir) {
   }
 }
 
-/** 查找 userPluginsDir 下所有 manifest.id === id 的目录 */
+/** 查詢 userPluginsDir 下所有 manifest.id === id 的目錄 */
 function findDirsById(userPluginsDir, id) {
   const out = [];
   let entries = [];
@@ -430,14 +430,14 @@ function findDirsById(userPluginsDir, id) {
   return out;
 }
 
-/** 读取已安装版本（用户目录） */
+/** 讀取已安裝版本（使用者目錄） */
 function getInstalledInfo(userPluginsDir, id) {
   for (const dir of findDirsById(userPluginsDir, id)) {
     try {
       const raw = JSON.parse(fs.readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
       const manifest = normalizeManifest(raw, { fallbackId: path.basename(dir) });
       return { dir, id: manifest.id, version: manifest.version, manifest };
-    } catch (e) { /* 继续找 */ }
+    } catch (e) { /* 繼續找 */ }
   }
   return null;
 }
@@ -452,16 +452,16 @@ function extractPackage(packagePath, stagingDir, inspection, options) {
 
   for (const entry of entries) {
     const normalized = normalizeEntryName(entry.entryName, { maxPathLength: limits.maxPathLength });
-    if (!normalized) fail(ERROR_CODES.UNSAFE_ENTRY, `插件包包含不安全的路径: ${entry.entryName}`);
+    if (!normalized) fail(ERROR_CODES.UNSAFE_ENTRY, `外掛包包含不安全的路徑: ${entry.entryName}`);
     if (shouldIgnoreEntry(normalized)) continue;
-    if (entryIsEncrypted(entry)) fail(ERROR_CODES.UNSAFE_ENTRY, `插件包包含加密条目: ${normalized}`);
-    if (isSymlinkEntry(entry)) fail(ERROR_CODES.UNSAFE_ENTRY, `插件包包含符号链接: ${normalized}`);
-    if (isSpecialEntry(entry)) fail(ERROR_CODES.UNSAFE_ENTRY, `插件包包含特殊文件: ${normalized}`);
+    if (entryIsEncrypted(entry)) fail(ERROR_CODES.UNSAFE_ENTRY, `外掛包包含加密條目: ${normalized}`);
+    if (isSymlinkEntry(entry)) fail(ERROR_CODES.UNSAFE_ENTRY, `外掛包包含符號連結: ${normalized}`);
+    if (isSpecialEntry(entry)) fail(ERROR_CODES.UNSAFE_ENTRY, `外掛包包含特殊檔案: ${normalized}`);
 
     let rel = normalized;
     if (inspection.rootPrefix) {
       if (!rel.startsWith(inspection.rootPrefix)) {
-        fail(ERROR_CODES.INVALID_PACKAGE, `插件包根目录与包装目录混放: ${rel}`);
+        fail(ERROR_CODES.INVALID_PACKAGE, `外掛包根目錄與包裝目錄混放: ${rel}`);
       }
       rel = rel.slice(inspection.rootPrefix.length);
     }
@@ -469,7 +469,7 @@ function extractPackage(packagePath, stagingDir, inspection, options) {
 
     const target = path.resolve(stagingDir, rel);
     if (!isPathInside(stagingDir, target)) {
-      fail(ERROR_CODES.UNSAFE_ENTRY, `插件包路径逃逸: ${normalized}`);
+      fail(ERROR_CODES.UNSAFE_ENTRY, `外掛包路徑逃逸: ${normalized}`);
     }
 
     if (entry.isDirectory || rel.endsWith('/')) {
@@ -481,26 +481,26 @@ function extractPackage(packagePath, stagingDir, inspection, options) {
       ? target.toLowerCase()
       : target;
     if (seen.has(duplicateKey)) {
-      fail(ERROR_CODES.INVALID_PACKAGE, `插件包包含重复路径: ${normalized}`);
+      fail(ERROR_CODES.INVALID_PACKAGE, `外掛包包含重複路徑: ${normalized}`);
     }
     seen.add(duplicateKey);
 
     const declaredSize = entrySize(entry);
     if (declaredSize > limits.maxFileBytes) {
-      fail(ERROR_CODES.TOO_LARGE, `单个文件超过限制: ${normalized}`);
+      fail(ERROR_CODES.TOO_LARGE, `單個檔案超過限制: ${normalized}`);
     }
     let data;
     try {
       data = entry.getData();
     } catch (e) {
-      fail(ERROR_CODES.INVALID_PACKAGE, `解压失败: ${normalized}`, e);
+      fail(ERROR_CODES.INVALID_PACKAGE, `解壓失敗: ${normalized}`, e);
     }
     if (data.length > limits.maxFileBytes) {
-      fail(ERROR_CODES.TOO_LARGE, `单个文件超过限制: ${normalized}`);
+      fail(ERROR_CODES.TOO_LARGE, `單個檔案超過限制: ${normalized}`);
     }
     total += data.length;
     if (total > limits.maxTotalBytes) {
-      fail(ERROR_CODES.TOO_LARGE, `插件包解压后超过限制（> ${formatBytes(limits.maxTotalBytes)}）`);
+      fail(ERROR_CODES.TOO_LARGE, `外掛包解壓後超過限制（> ${formatBytes(limits.maxTotalBytes)}）`);
     }
 
     ensureDir(path.dirname(target));
@@ -509,13 +509,13 @@ function extractPackage(packagePath, stagingDir, inspection, options) {
 
   const manifestPath = path.join(stagingDir, 'plugin.json');
   if (!fs.existsSync(manifestPath)) {
-    fail(ERROR_CODES.INVALID_PACKAGE, '解压后缺少 plugin.json');
+    fail(ERROR_CODES.INVALID_PACKAGE, '解壓後缺少 plugin.json');
   }
   let raw;
   try {
     raw = JSON.parse(fs.readFileSync(manifestPath, 'utf8').replace(/^\uFEFF/, ''));
   } catch (e) {
-    fail(ERROR_CODES.INVALID_PACKAGE, `解压后的 plugin.json 解析失败: ${e.message}`, e);
+    fail(ERROR_CODES.INVALID_PACKAGE, `解壓後的 plugin.json 解析失敗: ${e.message}`, e);
   }
   let manifest;
   try {
@@ -524,7 +524,7 @@ function extractPackage(packagePath, stagingDir, inspection, options) {
     fail(ERROR_CODES.INVALID_PACKAGE, e.message, e);
   }
   if (manifest.id !== inspection.manifest.id) {
-    fail(ERROR_CODES.INVALID_PACKAGE, '解压后的插件 id 与预览不一致');
+    fail(ERROR_CODES.INVALID_PACKAGE, '解壓後的外掛 id 與預覽不一致');
   }
   validateManifestPaths(manifest, stagingDir);
   return manifest;
@@ -550,7 +550,7 @@ function copyOrMove(source, destination, moveSource) {
       return;
     }
   } catch (e) {
-    // 跨设备 / 占用时退回复制
+    // 跨裝置 / 佔用時退回複製
   }
   fs.copyFileSync(source, destination);
   if (moveSource) {
@@ -559,7 +559,7 @@ function copyOrMove(source, destination, moveSource) {
 }
 
 /**
- * 安装插件包。
+ * 安裝外掛包。
  * @param {string} packagePath
  * @param {{userPluginsDir: string, builtinIds?: string[], overwrite?: boolean, moveSource?: boolean, limits?: Object}} options
  */
@@ -574,7 +574,7 @@ function installPackage(packagePath, options = {}) {
   const { manifest } = inspection;
   const builtin = new Set([...builtinIds].map((id) => String(id).toLowerCase()));
   if (builtin.has(manifest.id.toLowerCase())) {
-    fail(ERROR_CODES.ID_CONFLICT, `插件 id 与内置插件冲突: ${manifest.id}`);
+    fail(ERROR_CODES.ID_CONFLICT, `外掛 id 與內建外掛衝突: ${manifest.id}`);
   }
 
   const existing = findDirsById(userPluginsDir, manifest.id);
@@ -584,7 +584,7 @@ function installPackage(packagePath, options = {}) {
     const installed = getInstalledInfo(userPluginsDir, manifest.id);
     fail(
       ERROR_CODES.ALREADY_INSTALLED,
-      `已安装 ${manifest.id}${installed ? ` v${installed.version}` : ''}，如需覆盖请确认`,
+      `已安裝 ${manifest.id}${installed ? ` v${installed.version}` : ''}，如需覆蓋請確認`,
     );
   }
 
@@ -597,7 +597,7 @@ function installPackage(packagePath, options = {}) {
   try {
     const extractedManifest = extractPackage(packagePath, stagingRoot, inspection, { limits });
 
-    // 把同 id 的旧目录（包括目录名与 id 不同的手动插件）移到备份
+    // 把同 id 的舊目錄（包括目錄名與 id 不同的手動外掛）移到備份
     for (const dir of existing) {
       if (path.resolve(dir) === path.resolve(stagingRoot)) continue;
       const backup = path.join(trashRoot, `${safeBaseName(path.basename(dir))}-${Date.now()}-${backups.length}`);
@@ -605,7 +605,7 @@ function installPackage(packagePath, options = {}) {
         fs.renameSync(dir, backup);
         backups.push({ from: dir, to: backup });
       } catch (e) {
-        fail(ERROR_CODES.INSTALL_FAILED, `无法备份旧插件目录: ${e.message}`, e);
+        fail(ERROR_CODES.INSTALL_FAILED, `無法備份舊外掛目錄: ${e.message}`, e);
       }
     }
     if (targetExists && !existing.some((dir) => path.resolve(dir) === path.resolve(target))) {
@@ -614,14 +614,14 @@ function installPackage(packagePath, options = {}) {
         fs.renameSync(target, backup);
         backups.push({ from: target, to: backup });
       } catch (e) {
-        fail(ERROR_CODES.INSTALL_FAILED, `无法备份旧插件目录: ${e.message}`, e);
+        fail(ERROR_CODES.INSTALL_FAILED, `無法備份舊外掛目錄: ${e.message}`, e);
       }
     }
 
     fs.renameSync(stagingRoot, target);
     installed = true;
 
-    // 重新校验安装后的目录（防止 staging 到 target 之间被替换）
+    // 重新校驗安裝後的目錄（防止 staging 到 target 之間被替換）
     validateManifestPaths(extractedManifest, target);
 
     removeOldArchives(archiveDir, manifest.id);
@@ -630,7 +630,7 @@ function installPackage(packagePath, options = {}) {
     try {
       copyOrMove(packagePath, archivePath, moveSource);
     } catch (e) {
-      // 归档失败不影响插件可用
+      // 歸檔失敗不影響外掛可用
     }
 
     return {
@@ -644,7 +644,7 @@ function installPackage(packagePath, options = {}) {
       warnings: inspection.warnings
     };
   } catch (e) {
-    // 回滚：删除刚安装的目录，恢复备份
+    // 回滾：刪除剛安裝的目錄，恢復備份
     if (installed) {
       try { fs.rmSync(target, { recursive: true, force: true }); } catch (err) { /* 忽略 */ }
     }
@@ -657,14 +657,14 @@ function installPackage(packagePath, options = {}) {
     }
     if (e instanceof InstallerError) throw e;
     const code = e && (e.code === 'EACCES' || e.code === 'EPERM') ? ERROR_CODES.PERMISSION_DENIED : ERROR_CODES.INSTALL_FAILED;
-    fail(code, `安装失败: ${e.message}`, e);
+    fail(code, `安裝失敗: ${e.message}`, e);
   } finally {
     try { fs.rmSync(stagingRoot, { recursive: true, force: true }); } catch (e) { /* 忽略 */ }
   }
 }
 
 // ============================================================================
-// 卸载 / 扫描 / 清理
+// 解除安裝 / 掃描 / 清理
 // ============================================================================
 
 function isManagedDir(userPluginsDir, dir) {
@@ -675,21 +675,21 @@ function isManagedDir(userPluginsDir, dir) {
 }
 
 /**
- * 卸载插件目录。只允许 userPluginsDir 内部目录。
+ * 解除安裝外掛目錄。只允許 userPluginsDir 內部目錄。
  * @param {{userPluginsDir: string, pluginDir: string, dataDir?: string, id: string, deleteData?: boolean}} options
  */
 function uninstallPackage(options = {}) {
   const { userPluginsDir, pluginDir, dataDir, id, deleteData = false } = options;
   if (!userPluginsDir || !pluginDir || !id) {
-    fail(ERROR_CODES.INSTALL_FAILED, '卸载参数不完整');
+    fail(ERROR_CODES.INSTALL_FAILED, '解除安裝參數不完整');
   }
   const root = path.resolve(userPluginsDir);
   const target = path.resolve(pluginDir);
   if (!isManagedDir(root, target)) {
-    fail(ERROR_CODES.INSTALL_FAILED, '拒绝删除插件目录以外的路径');
+    fail(ERROR_CODES.INSTALL_FAILED, '拒絕刪除外掛目錄以外的路徑');
   }
   if (!fs.existsSync(target)) {
-    fail(ERROR_CODES.NOT_FOUND, '插件目录不存在');
+    fail(ERROR_CODES.NOT_FOUND, '外掛目錄不存在');
   }
 
   let pendingCleanup = false;
@@ -704,10 +704,10 @@ function uninstallPackage(options = {}) {
         fs.renameSync(target, backup);
         pendingCleanup = true;
       } catch (err) {
-        fail(ERROR_CODES.PERMISSION_DENIED, `无法删除插件目录: ${err.message}`, err);
+        fail(ERROR_CODES.PERMISSION_DENIED, `無法刪除外掛目錄: ${err.message}`, err);
       }
     } else {
-      fail(ERROR_CODES.INSTALL_FAILED, `卸载失败: ${e.message}`, e);
+      fail(ERROR_CODES.INSTALL_FAILED, `解除安裝失敗: ${e.message}`, e);
     }
   }
 
@@ -720,7 +720,7 @@ function uninstallPackage(options = {}) {
       fs.rmSync(dataPath, { recursive: true, force: true });
       dataDeleted = true;
     } catch (e) {
-      // 数据删除失败不阻塞插件卸载
+      // 資料刪除失敗不阻塞外掛解除安裝
     }
   }
 
@@ -752,8 +752,8 @@ function moveToFailed(userPluginsDir, packagePath, reason) {
 }
 
 /**
- * 扫描 userPluginsDir 顶层的插件包并自动安装。
- * 已安装相同/更高版本、或与内置冲突的包会移入 .failed，避免每次启动重复尝试。
+ * 掃描 userPluginsDir 頂層的外掛包並自動安裝。
+ * 已安裝相同/更高版本、或與內建衝突的包會移入 .failed，避免每次啟動重複嘗試。
  */
 function scanPendingPackages(options = {}) {
   const { userPluginsDir: rawUserDir, builtinIds = [], limits } = options;
@@ -788,14 +788,14 @@ function scanPendingPackages(options = {}) {
     }
 
     if (builtin.has(inspection.manifest.id.toLowerCase())) {
-      const moved = moveToFailed(userPluginsDir, packagePath, `插件 id 与内置插件冲突: ${inspection.manifest.id}`);
-      failed.push({ file: moved, error: '与内置插件冲突', code: ERROR_CODES.ID_CONFLICT });
+      const moved = moveToFailed(userPluginsDir, packagePath, `外掛 id 與內建外掛衝突: ${inspection.manifest.id}`);
+      failed.push({ file: moved, error: '與內建外掛衝突', code: ERROR_CODES.ID_CONFLICT });
       continue;
     }
 
     const current = getInstalledInfo(userPluginsDir, inspection.manifest.id);
     if (current && compareVersions(current.version, inspection.manifest.version) >= 0) {
-      const reason = `已安装 ${current.id} v${current.version}，跳过 ${inspection.manifest.version}`;
+      const reason = `已安裝 ${current.id} v${current.version}，跳過 ${inspection.manifest.version}`;
       const moved = moveToFailed(userPluginsDir, packagePath, reason);
       skipped.push({ file: moved, id: current.id, error: reason });
       continue;
@@ -824,7 +824,7 @@ function scanPendingPackages(options = {}) {
   return { installed, failed, skipped };
 }
 
-/** 清理过期的 .staging / .trash / .failed（默认 24 小时） */
+/** 清理過期的 .staging / .trash / .failed（預設 24 小時） */
 function sweepTempDirs(userPluginsDir, options = {}) {
   if (!userPluginsDir) return;
   const maxAgeMs = Number.isFinite(Number(options.maxAgeMs)) ? Number(options.maxAgeMs) : 24 * 60 * 60 * 1000;

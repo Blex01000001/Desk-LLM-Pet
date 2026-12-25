@@ -1,8 +1,8 @@
 /**
- * DeepSeek 开放平台 API 客户端（仅余额查询）
+ * DeepSeek 開放平台 API 客戶端（僅餘額查詢）
  *
- * 官方余额接口：GET https://api.deepseek.com/user/balance
- * 响应示例：
+ * 官方餘額介面：GET https://api.deepseek.com/user/balance
+ * 回應範例：
  * {
  *   "is_available": true,
  *   "balance_infos": [
@@ -15,11 +15,11 @@
 const https = require('https');
 const http = require('http');
 
-/** DeepSeek 官方余额查询地址（默认值） */
+/** DeepSeek 官方餘額查詢地址（預設值） */
 const DEFAULT_BALANCE_ENDPOINT = 'https://api.deepseek.com/user/balance';
 
 /**
- * 补全协议前缀
+ * 補全協議前綴
  * @param {string} url
  * @returns {string}
  */
@@ -31,8 +31,8 @@ function normalizeUrl(url) {
 }
 
 /**
- * 解析余额查询地址
- * 优先级：配置的 balanceEndpoint > 由 apiEndpoint 推导（域名 + /user/balance）> 官方默认地址
+ * 解析餘額查詢地址
+ * 優先順序：配置的 balanceEndpoint > 由 apiEndpoint 推導（域名 + /user/balance）> 官方預設地址
  * @param {Object} config - LLM 配置 { apiEndpoint, balanceEndpoint }
  * @returns {string}
  */
@@ -46,14 +46,14 @@ function resolveBalanceEndpoint(config) {
       const parsed = new URL(apiEndpoint);
       return `${parsed.origin}/user/balance`;
     } catch (e) {
-      // 地址无效时回退到官方默认地址
+      // 地址無效時回退到官方預設地址
     }
   }
   return DEFAULT_BALANCE_ENDPOINT;
 }
 
 /**
- * 查询 API 余额
+ * 查詢 API 餘額
  * @param {Object} config - LLM 配置 { apiKey, apiEndpoint, balanceEndpoint }
  * @returns {Promise<Object>} { isAvailable, balances: [{ currency, totalBalance, grantedBalance, toppedUpBalance }] }
  */
@@ -61,7 +61,7 @@ function fetchBalance(config) {
   return new Promise((resolve, reject) => {
     const apiKey = String((config && config.apiKey) || '').trim();
     if (!apiKey) {
-      reject(new Error('尚未配置 API Key，请在设置中填写'));
+      reject(new Error('尚未配置 API Key，請在設定中填寫'));
       return;
     }
 
@@ -69,7 +69,7 @@ function fetchBalance(config) {
     try {
       targetUrl = new URL(resolveBalanceEndpoint(config));
     } catch (e) {
-      reject(new Error('余额查询地址格式无效'));
+      reject(new Error('餘額查詢地址格式無效'));
       return;
     }
 
@@ -93,13 +93,13 @@ function fetchBalance(config) {
       res.on('data', (chunk) => { raw += chunk; });
       res.on('end', () => {
         if (res.statusCode !== 200) {
-          let message = `余额查询失败 (HTTP ${res.statusCode})`;
+          let message = `餘額查詢失敗 (HTTP ${res.statusCode})`;
           try {
             const parsed = JSON.parse(raw);
             message = parsed.error?.message || parsed.message || message;
-          } catch (e) { /* 忽略解析错误 */ }
-          if (res.statusCode === 401) message = 'API Key 无效或已过期 (401)';
-          if (res.statusCode === 404) message = '余额接口不存在 (404)，请检查余额查询地址';
+          } catch (e) { /* 忽略解析錯誤 */ }
+          if (res.statusCode === 401) message = 'API Key 無效或已過期 (401)';
+          if (res.statusCode === 404) message = '餘額介面不存在 (404)，請檢查餘額查詢地址';
           reject(new Error(message));
           return;
         }
@@ -108,13 +108,13 @@ function fetchBalance(config) {
         try {
           parsed = JSON.parse(raw);
         } catch (e) {
-          reject(new Error('余额响应解析失败'));
+          reject(new Error('餘額回應解析失敗'));
           return;
         }
 
         const infos = Array.isArray(parsed.balance_infos) ? parsed.balance_infos : [];
         if (infos.length === 0) {
-          reject(new Error('余额信息为空'));
+          reject(new Error('餘額資訊為空'));
           return;
         }
 
@@ -128,13 +128,13 @@ function fetchBalance(config) {
           }))
         });
       });
-      res.on('error', (e) => reject(new Error(`余额响应错误: ${e.message}`)));
+      res.on('error', (e) => reject(new Error(`餘額回應錯誤: ${e.message}`)));
     });
 
-    req.on('error', (e) => reject(new Error(`网络请求失败: ${e.message}`)));
+    req.on('error', (e) => reject(new Error(`網路請求失敗: ${e.message}`)));
     req.on('timeout', () => {
       req.destroy();
-      reject(new Error('余额查询超时（15 秒）'));
+      reject(new Error('餘額查詢超時（15 秒）'));
     });
 
     req.end();
@@ -142,22 +142,22 @@ function fetchBalance(config) {
 }
 
 /**
- * 把余额结果格式化为气泡文案
+ * 把餘額結果格式化為氣泡文案
  * @param {Object} result - fetchBalance 的返回值
  * @returns {string}
  */
 function formatBalanceText(result) {
   if (!result || !Array.isArray(result.balances) || result.balances.length === 0) {
-    return '💰 暂无余额信息';
+    return '💰 暫無餘額資訊';
   }
 
   const lines = result.balances.map((b) => {
     const symbol = b.currency === 'CNY' ? '¥' : (b.currency === 'USD' ? '$' : `${b.currency} `);
-    const granted = Number(b.grantedBalance) > 0 ? `（含赠送 ${symbol}${b.grantedBalance}）` : '';
+    const granted = Number(b.grantedBalance) > 0 ? `（含贈送 ${symbol}${b.grantedBalance}）` : '';
     return `${symbol}${b.totalBalance}${granted}`;
   });
 
-  const head = result.isAvailable ? '💰 API 余额' : '⚠️ 余额不足';
+  const head = result.isAvailable ? '💰 API 餘額' : '⚠️ 餘額不足';
   return `${head}\n${lines.join('\n')}`;
 }
 

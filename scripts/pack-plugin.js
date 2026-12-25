@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * 把一个插件目录打包成 .dlmpet（ZIP）
+ * 把一個外掛目錄打包成 .dlmpet（ZIP）
  *
  * 用法：
  *   npm run pack:plugin -- src/plugins/llm-chat
  *   node scripts/pack-plugin.js path/to/plugin --out release-plugins
  *
- * 输出：<out>/<id>-<version>.dlmpet
- * 打包后会立即调用安装器的 inspectPackage() 自校验。
+ * 輸出：<out>/<id>-<version>.dlmpet
+ * 打包後會立即呼叫安裝器的 inspectPackage() 自校驗。
  */
 
 const fs = require('fs');
@@ -49,7 +49,7 @@ function walk(dir, base, files) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.pluginDir) {
-    console.error('用法: node scripts/pack-plugin.js <插件目录> [--out <输出目录>]');
+    console.error('用法: node scripts/pack-plugin.js <外掛目錄> [--out <輸出目錄>]');
     process.exit(2);
   }
 
@@ -66,14 +66,14 @@ function main() {
       fallbackId: path.basename(pluginDir)
     });
   } catch (e) {
-    console.error(`❌ plugin.json 校验失败: ${e.message}`);
+    console.error(`❌ plugin.json 校驗失敗: ${e.message}`);
     process.exit(1);
   }
 
   const files = [];
   walk(pluginDir, pluginDir, files);
   if (!files.some((file) => file.rel === 'plugin.json')) {
-    console.error('❌ 打包列表里缺少 plugin.json');
+    console.error('❌ 打包列表裡缺少 plugin.json');
     process.exit(1);
   }
 
@@ -91,13 +91,13 @@ function main() {
     const info = inspectPackage(outputPath);
     console.log(`✅ 已生成 ${path.relative(ROOT, outputPath)}`);
     console.log(`   id: ${info.manifest.id}  version: ${info.manifest.version}`);
-    console.log(`   文件: ${info.fileCount} 个 / ${(info.totalBytes / 1024).toFixed(1)}KB（解压后）`);
+    console.log(`   檔案: ${info.fileCount} 個 / ${(info.totalBytes / 1024).toFixed(1)}KB（解壓後）`);
     console.log(`   SHA-256: ${info.packageHash.slice(0, 12)}…`);
     console.log('');
-    console.log('安装：设置 → 🧩 插件 → 选择插件包，或把文件放进插件目录后重新扫描。');
+    console.log('安裝：設定 → 🧩 外掛 → 選擇外掛包，或把檔案放進外掛目錄後重新掃描。');
   } catch (e) {
     try { fs.rmSync(outputPath, { force: true }); } catch (err) { /* 忽略 */ }
-    console.error(`❌ 打包后校验失败（产物已删除）: ${e.message}`);
+    console.error(`❌ 打包後校驗失敗（產物已刪除）: ${e.message}`);
     process.exit(1);
   }
 }
