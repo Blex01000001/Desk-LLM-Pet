@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 新增
+
+- 內建 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 的全部 115 個動畫：閒置 107 個、點擊反應 8 個（形象授權 CC BY-NC-SA 4.0，不得商用）。
+
 ### 变更
 
 - **Electron 28 → 45**：Electron 28 早已停止维护，存在已公开的高风险漏洞；升级到仍受官方支持的版本。
