@@ -56,6 +56,46 @@ function createSmokePluginPackage() {
   return packagePath;
 }
 
+/** 把磁盘上的文件拖到设置页的插件投放区，返回安装预览弹窗的状态 */
+async function dropFileOnPluginZone(win, filePath) {
+  const cdp = win.webContents.debugger;
+  cdp.attach('1.3');
+  try {
+    await win.webContents.executeJavaScript(`(() => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.id = 'smoke-drop-input';
+      document.body.appendChild(input);
+    })()`);
+    const { root } = await cdp.sendCommand('DOM.getDocument');
+    const { nodeId } = await cdp.sendCommand('DOM.querySelector', {
+      nodeId: root.nodeId, selector: '#smoke-drop-input'
+    });
+    await cdp.sendCommand('DOM.setFileInputFiles', { nodeId, files: [filePath] });
+  } finally {
+    cdp.detach();
+  }
+  return win.webContents.executeJavaScript(`(async () => {
+    const input = document.getElementById('smoke-drop-input');
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(input.files[0]);
+    input.remove();
+    document.getElementById('plugin-dropzone').dispatchEvent(
+      new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
+
+    const modal = document.getElementById('plugin-modal');
+    for (let i = 0; i < 50 && modal.classList.contains('hidden'); i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    const result = {
+      modalShown: !modal.classList.contains('hidden'),
+      modalText: document.getElementById('plugin-modal-body').textContent
+    };
+    document.getElementById('plugin-modal-cancel').click();
+    return result;
+  })()`);
+}
+
 function record(name, ok, detail = '') {
   results.push({ name, ok });
   console.log(`${ok ? '✅' : '❌'} ${name}${detail ? `\n     ${detail}` : ''}`);
@@ -68,8 +108,8 @@ function assert(condition, message) {
 /** 收集页面错误（console.error / preload 异常 / 加载失败） */
 function watchPage(win, label) {
   const errors = [];
-  win.webContents.on('console-message', (event, level, message) => {
-    if (Number(level) >= 3) errors.push(`${label} console.error: ${message}`);
+  win.webContents.on('console-message', ({ level, message }) => {
+    if (level === 'error') errors.push(`${label} console.error: ${message}`);
   });
   win.webContents.on('preload-error', (event, preloadPath, error) => {
     errors.push(`${label} preload 异常 (${path.basename(preloadPath)}): ${error.message}`);
@@ -339,6 +379,14 @@ async function main() {
 
   // ---------- 4b. 插件安装 / 卸载（真实 UI 链路） ----------
   const fixturePath = createSmokePluginPackage();
+
+  // 拖入安装：用 CDP 造出带真实磁盘路径的 File，走一遍 drop → 取路径 → 校验 → 预览
+  const dropResult = await dropFileOnPluginZone(settings.win, fixturePath)
+    .catch((e) => ({ error: e.message }));
+  record('插件拖入：能读取拖入文件路径并弹出安装预览',
+    dropResult.modalShown === true && /冒烟夹具插件/.test(dropResult.modalText || ''),
+    JSON.stringify(dropResult));
+
   const installResult = await settings.win.webContents.executeJavaScript(
     `window.settingsAPI.installPluginPackage(${JSON.stringify(fixturePath)}, { overwrite: true })`
   ).catch((e) => ({ success: false, error: e.message }));

@@ -6,7 +6,17 @@
 
 ## [Unreleased]
 
-（暂无）
+### 变更
+
+- **Electron 28 → 45**：Electron 28 早已停止维护，存在已公开的高风险漏洞；升级到仍受官方支持的版本。
+- macOS 最低系统版本提高到 **macOS 13（Ventura）**；Windows 仍为 Windows 10 及以上。
+- 从源码运行需要 Node.js 22.12+，CI 同步改用 Node 22。
+- Electron 不再通过 `postinstall` 下载，改为第一次运行 `npm start` 时下载。
+- 选择动画文件和插件包的对话框，每次都从「下载」目录打开（Electron 43 起的默认行为）。
+
+### 修复
+
+- 拖入 `.dlmpet` 安装插件改用 `webUtils.getPathForFile` 读取路径（新版 Electron 已移除 `File.path`）。
 
 ## [1.2.0] - 2026-11-03
 

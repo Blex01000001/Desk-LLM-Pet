@@ -4,7 +4,7 @@
 
 ## 开发环境
 
-- Node.js 18+（CI 使用 20）
+- Node.js 22.12+（CI 使用 22）
 - `npm install`：安装依赖并生成占位素材目录
 - `npm start`：启动应用
 - `npm run dev`：开发模式

@@ -7,7 +7,7 @@
 **会报 API 余额、可插件化扩展（内置 AI 对话）的桌面宠物**
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Electron](https://img.shields.io/badge/electron-28.3.3-9feaf9.svg)](https://www.electronjs.org/)
+[![Electron](https://img.shields.io/badge/electron-45.8.2-9feaf9.svg)](https://www.electronjs.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey.svg)](#)
 [![Release](https://img.shields.io/github/v/release/isKage/desk-llm-pet?display_name=tag&sort=semver)](https://github.com/isKage/desk-llm-pet/releases)
 [![check](https://github.com/isKage/desk-llm-pet/actions/workflows/check.yml/badge.svg)](https://github.com/isKage/desk-llm-pet/actions/workflows/check.yml)
@@ -147,7 +147,7 @@ npm run dev
 
 | 技术 | 用途 |
 |---|---|
-| [Electron 28](https://www.electronjs.org/) | 跨平台桌面框架 |
+| [Electron 45](https://www.electronjs.org/) | 跨平台桌面框架 |
 | [electron-builder](https://www.electron.build/) | 打包与分发 |
 | [electron-store](https://github.com/sindresorhus/electron-store) | 本地持久化存储 |
 | [adm-zip](https://github.com/cthackers/adm-zip) | 插件包（`.dlmpet`）解压 |
