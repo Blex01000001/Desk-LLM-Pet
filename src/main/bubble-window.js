@@ -9,6 +9,7 @@
 
 const { BrowserWindow, screen } = require('electron');
 const path = require('path');
+const { keepOnTop } = require('./window-level');
 const { getBubbleConfig } = require('../shared/store');
 const { getPetWindow } = require('./pet-window');
 
@@ -17,8 +18,6 @@ let bubbleWindow = null;
 let contentSize = { width: 280, height: 90 };
 /** 是否有待显示的内容（等尺寸回传后再显示，避免闪一下） */
 let pendingShow = false;
-
-const isMac = process.platform === 'darwin';
 
 /** 创建（或复用）气泡窗口 */
 function createBubbleWindow() {
@@ -47,7 +46,7 @@ function createBubbleWindow() {
     }
   });
 
-  bubbleWindow.setAlwaysOnTop(true, isMac ? 'screen-saver' : 'floating');
+  keepOnTop(bubbleWindow);
   bubbleWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   // 完全鼠标穿透，气泡永远不会挡住点击 / 拖拽宠物
   bubbleWindow.setIgnoreMouseEvents(true);

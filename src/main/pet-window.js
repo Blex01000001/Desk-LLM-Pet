@@ -8,6 +8,7 @@
 
 const { BrowserWindow, screen } = require('electron');
 const path = require('path');
+const { keepOnTop } = require('./window-level');
 const { getWindowPosition, saveWindowPosition, getPetConfig } = require('../shared/store');
 
 let petWindow = null;
@@ -36,7 +37,6 @@ async function createPetWindow(isDev = false) {
   const { width: screenWidth, height: screenHeight } = primaryDisplay.workArea;
   const petConfig = getPetConfig();
   const windowSize = calcWindowSize(petConfig);
-  const isMac = process.platform === 'darwin';
 
   const defaultX = savedPosition?.petX ?? screenWidth - windowSize - 40;
   const defaultY = savedPosition?.petY ?? screenHeight - windowSize - 40;
@@ -63,8 +63,7 @@ async function createPetWindow(isDev = false) {
 
   await petWindow.loadFile(path.join(__dirname, '..', 'renderer', 'pet', 'pet.html'));
 
-  // macOS: screen-saver 级别置顶，覆盖全屏应用；Windows: floating 级别
-  petWindow.setAlwaysOnTop(true, isMac ? 'screen-saver' : 'floating');
+  keepOnTop(petWindow);
   // 所有桌面可见（放在创建之后调用，避免构造参数在 macOS 上的已知怪异行为）
   petWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
