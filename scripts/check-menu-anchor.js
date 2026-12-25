@@ -34,6 +34,7 @@ const context = {
       screen: { getDisplayNearestPoint: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }) }
     };
     if (name === './pet-window') return { getPetWindow: () => null };
+    if (name === './window-level') return require('../src/main/window-level');
     return require(name);
   }
 };
