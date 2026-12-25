@@ -16,6 +16,7 @@
 
 ### 修复
 
+- Windows 上桌宠、气泡和右键菜单可能失去置顶、一直被其他窗口挡住的问题；现在它们也会显示在任务栏之上。
 - 拖入 `.dlmpet` 安装插件改用 `webUtils.getPathForFile` 读取路径（新版 Electron 已移除 `File.path`）。
 
 ### 安全
