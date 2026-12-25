@@ -16,6 +16,8 @@ contextBridge.exposeInMainWorld('menuAPI', {
   select: (payload) => ipcRenderer.send('menu-select', payload),
   // 請求收起選單（Esc / 空白處點擊）
   close: () => ipcRenderer.send('menu-close'),
+  // 「選擇動作」用的全部動畫（不受設定頁的隨機播放勾選影響）
+  getAvailableAnimations: () => ipcRenderer.invoke('get-available-animations'),
 
   // 外掛貢獻的桌寵右鍵選單項（外掛系統不可用時返回空陣列）
   getPluginMenuItems: () => ipcRenderer.invoke('plugins:get-pet-menu')

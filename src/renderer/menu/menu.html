@@ -12,33 +12,52 @@
     視窗尺寸由本內容決定，並會按螢幕可用區域收斂，選單項再多也不會被裁掉
   -->
   <div id="menu" role="menu">
-    <div class="menu-item" data-action="balance" role="menuitem">
-      <span class="menu-icon">💰</span>
-      <span class="menu-label">檢視 API 餘額</span>
+    <div id="main-page">
+      <div class="menu-item" data-action="balance" role="menuitem">
+        <span class="menu-icon">💰</span>
+        <span class="menu-label">檢視 API 餘額</span>
+      </div>
+      <div class="menu-item" data-page="groups" role="menuitem">
+        <span class="menu-icon">🎬</span>
+        <span class="menu-label">選擇動作</span>
+        <span class="menu-arrow">›</span>
+      </div>
+
+      <!-- 外掛貢獻的選單項（無外掛時保持為空，不影響本體選單） -->
+      <div id="plugin-menu-items" class="hidden"></div>
+
+      <div class="menu-separator"></div>
+      <div class="menu-item" data-action="settings" role="menuitem">
+        <span class="menu-icon">⚙️</span>
+        <span class="menu-label">設定</span>
+      </div>
+
+      <div class="menu-separator"></div>
+      <div class="menu-item" data-action="hide" role="menuitem">
+        <span class="menu-icon">👁️</span>
+        <span class="menu-label">隱藏桌寵</span>
+      </div>
+
+      <div class="menu-separator"></div>
+      <div class="menu-item" data-action="quit" role="menuitem">
+        <span class="menu-icon">🚪</span>
+        <span class="menu-label">退出</span>
+      </div>
     </div>
 
-    <!-- 外掛貢獻的選單項（無外掛時保持為空，不影響本體選單） -->
-    <div id="plugin-menu-items" class="hidden"></div>
-
-    <div class="menu-separator"></div>
-    <div class="menu-item" data-action="settings" role="menuitem">
-      <span class="menu-icon">⚙️</span>
-      <span class="menu-label">設定</span>
-    </div>
-
-    <div class="menu-separator"></div>
-    <div class="menu-item" data-action="hide" role="menuitem">
-      <span class="menu-icon">👁️</span>
-      <span class="menu-label">隱藏桌寵</span>
-    </div>
-
-    <div class="menu-separator"></div>
-    <div class="menu-item" data-action="quit" role="menuitem">
-      <span class="menu-icon">🚪</span>
-      <span class="menu-label">退出</span>
+    <!-- 選擇動作：先選分組，再選動作（內容由 menu.js 產生） -->
+    <div id="animation-page" class="hidden">
+      <div id="animation-back" class="menu-item" role="menuitem">
+        <span class="menu-icon">‹</span>
+        <span id="animation-title" class="menu-label"></span>
+      </div>
+      <div class="menu-separator"></div>
+      <div id="animation-list"></div>
     </div>
   </div>
 
+  <script src="../settings/animation-names.js"></script>
+  <script src="animation-groups.js"></script>
   <script src="menu.js"></script>
 </body>
 </html>
