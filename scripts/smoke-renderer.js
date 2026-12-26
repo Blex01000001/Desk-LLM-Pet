@@ -223,9 +223,61 @@ async function main() {
   ).catch((e) => ({ error: e.message }));
 
   record('右鍵選單頁面：本體項 + 外掛項都渲染，並按內容回報自適應尺寸',
-    menuDom.items === 6 && menuDom.labels.includes('選擇動作') && menuDom.labels.includes('AI 對話') && menuDom.labels.includes('退出') &&
+    menuDom.items === 7 && menuDom.labels.includes('選擇動作') && menuDom.labels.includes('切換角色') && menuDom.labels.includes('AI 對話') && menuDom.labels.includes('退出') &&
     reportedMenuSize && reportedMenuSize.width > 60 && reportedMenuSize.height > 100,
     `items=${menuDom.items} size=${JSON.stringify(reportedMenuSize)} labels=${JSON.stringify(menuDom.labels)}`);
+
+  // 切換角色：從選單選中後，桌寵改播新角色的動畫，選擇動作也只列新角色的動作
+  // 用大肥魚的動畫組一個測試角色；資料夾名與檔名帶空白和中文，順便驗證絕對路徑的編碼
+  const fixtureDir = path.join(SMOKE_USER_DATA, 'characters', 'smoke pet');
+  const defaultAssets = path.join(ROOT, 'assets', 'animations');
+  for (const [type, count] of [['idle', 2], ['click', 1]]) {
+    fs.mkdirSync(path.join(fixtureDir, type), { recursive: true });
+    fs.readdirSync(path.join(defaultAssets, type)).filter((f) => f.endsWith('.webm')).slice(0, count)
+      .forEach((f, i) => fs.copyFileSync(path.join(defaultAssets, type, f), path.join(fixtureDir, type, `動作 ${i}.webm`)));
+  }
+  fs.writeFileSync(path.join(fixtureDir, 'character.json'), JSON.stringify({ name: '測試角色' }));
+  const pickCharacter = async (id) => {
+    await menu.win.webContents.executeJavaScript(`(async () => {
+      const wait = async (selector) => {
+        for (let i = 0; i < 30 && !document.querySelector(selector); i += 1) await new Promise((r) => setTimeout(r, 50));
+        return document.querySelector(selector);
+      };
+      document.getElementById('animation-list').innerHTML = '';
+      document.querySelector('[data-page="characters"]').click();
+      (await wait('[data-character="${id}"]')).click();
+    })()`);
+  };
+  const petWindowModule = require('../src/main/pet-window');
+  const sendToPet = async () => {
+    // 冒煙測試沒有真實桌寵視窗，由這裡代為轉發主行程的通知
+    const { getAnimationConfig } = require('../src/shared/store');
+    pet.win.webContents.send('reload-animations', getAnimationConfig());
+    await new Promise((r) => setTimeout(r, 600));
+    return pet.win.webContents.executeJavaScript(
+      `({ src: decodeURIComponent(document.getElementById('pet-video').src), ready: document.getElementById('pet-video').readyState,
+          idle: window.petState.idlePool.length, click: window.petState.clickPool.length, drag: window.petState.dragAnimPath })`);
+  };
+  let characterState = {};
+  try {
+    assert(!petWindowModule.getPetWindow(), '冒煙測試不應有真實桌寵視窗');
+    await pickCharacter('smoke pet');
+    const switched = await sendToPet();
+    const actions = await menu.win.webContents.executeJavaScript(`(async () => {
+      document.querySelector('[data-page="groups"]').click();
+      await new Promise((r) => setTimeout(r, 300));
+      return [...document.querySelectorAll('#animation-list [data-animation]')].map((el) => el.textContent.trim());
+    })()`);
+    await pickCharacter('default');
+    const restored = await sendToPet();
+    characterState = { switched, actions, restored };
+  } catch (e) { characterState = { error: e.message }; }
+  record('切換角色：桌寵與選擇動作都換成新角色，且能換回大肥魚',
+    !characterState.error && characterState.switched.src.includes('/characters/smoke pet/idle/') &&
+    characterState.switched.ready >= 2 && characterState.switched.idle === 2 && characterState.switched.click === 1 &&
+    characterState.switched.drag === null && characterState.actions.length === 3 &&
+    characterState.restored.src.includes('/assets/animations/idle/') && !!characterState.restored.drag,
+    JSON.stringify(characterState));
 
   // ---------- 3. 設定頁面 ----------
   const settings = createPage('src/renderer/settings/settings.html', 'src/preload/settings-preload.js', '設定');
@@ -473,7 +525,7 @@ async function main() {
     ).catch(() => 0);
 
     record('右鍵選單視窗：按選單內容自適應尺寸，並貼在滑鼠位置',
-      opened.success === true && !!expected && itemCount === 6 && menuShown === 1 &&
+      opened.success === true && !!expected && itemCount === 7 && menuShown === 1 &&
       normalBounds.width === expected.width && normalBounds.height === expected.height &&
       normalBounds.x === expected.x && normalBounds.y === expected.y,
       `size=${JSON.stringify(normalSize)} bounds=${JSON.stringify(normalBounds)} items=${itemCount}`);

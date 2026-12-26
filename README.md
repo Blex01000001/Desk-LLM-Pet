@@ -27,6 +27,7 @@ Thank you to both authors. The character has its own creators, credited under [C
 ## Features
 
 - **Animated pet**: plays transparent WebM animations at random while idle, and reacts when you click or drag it.
+- **Characters**: switch between 大肥魚 and characters you add yourself from the right-click menu. Yours stay on your computer, outside this repository.
 - **API balance bubble**: shows your DeepSeek balance on double-click and every 30 minutes by default. You can change the interval, turn it off, or show your own phrases instead.
 - **AI chat**: a built-in plugin with multiple conversations, streamed replies and locally saved history.
 - **Plugins**: install `.dlmpet` packages from the settings window, without changing the code.
@@ -65,7 +66,7 @@ The first start also downloads Electron, so it takes longer.
 | Click | Plays a reaction animation |
 | Double-click | Shows the API balance, or one of your phrases if the balance bubble is off |
 | Drag | Moves the pet |
-| Right-click | Opens the menu, including action selection, settings and plugins |
+| Right-click | Opens the menu, including character and action selection, settings and plugins |
 
 To show your balance, right-click the pet, open the settings, and enter an API key from the [DeepSeek platform](https://platform.deepseek.com/api_keys) on the API page. The chat plugin uses the same key unless you give it its own.
 

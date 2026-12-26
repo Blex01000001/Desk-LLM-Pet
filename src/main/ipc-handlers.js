@@ -9,13 +9,14 @@ const fs = require('fs');
 const {
   getLLMConfig, setLLMConfig,
   getBalanceConfig, setBalanceConfig,
-  getAnimationConfig, setAnimationConfig,
+  getAnimationConfig, setAnimationConfig, setCharacter,
   getPetConfig, setPetConfig,
   getBubbleConfig, setBubbleConfig,
   normalizeCustomPhrases, MAX_PHRASE_LENGTH,
   getAllConfig
 } = require('../shared/store');
 const { fetchBalance, formatBalanceText } = require('../shared/deepseek-api');
+const { listCharacters, resolveCharacter, scanCharacterAnimations } = require('./characters');
 const { createSettingsWindow } = require('./settings-window');
 const {
   togglePetWindow, setPetSize, setPetOpacity,
@@ -34,6 +35,17 @@ function sendToPet(channel, data) {
   if (win && win.webContents && !win.webContents.isDestroyed()) {
     win.webContents.send(channel, data);
   }
+}
+
+/** 使用者角色目錄 */
+function getCharactersDir() { return path.join(app.getPath('userData'), 'characters'); }
+
+/** 目前角色的動畫配置；已儲存的角色不存在時先改回預設角色 */
+function getActiveAnimationConfig() {
+  const { character } = getAnimationConfig();
+  const resolved = resolveCharacter(character, getCharactersDir());
+  if (resolved !== character) setCharacter(resolved);
+  return getAnimationConfig();
 }
 
 /**
@@ -91,17 +103,31 @@ function registerIpcHandlers() {
 
   // ====== 動畫配置 ======
 
-  ipcMain.handle('get-animation-config', () => getAnimationConfig());
+  ipcMain.handle('get-animation-config', () => getActiveAnimationConfig());
 
   // 更新動畫配置時，通知桌寵視窗即時重新載入動畫
   ipcMain.handle('set-animation-config', (event, config) => {
     setAnimationConfig(config);
     // 通知桌寵視窗重新載入動畫
-    sendToPet('reload-animations', getAnimationConfig());
+    sendToPet('reload-animations', getActiveAnimationConfig());
     return { success: true };
   });
 
-  ipcMain.handle('get-available-animations', () => scanAnimationFiles());
+  ipcMain.handle('get-available-animations', () => scanCharacterAnimations(getActiveAnimationConfig().character, getCharactersDir()));
+
+  // ====== 角色 ======
+
+  ipcMain.handle('get-characters', () => {
+    const { character } = getActiveAnimationConfig();
+    return listCharacters(getCharactersDir()).map((item) => ({ ...item, active: item.id === character }));
+  });
+
+  ipcMain.handle('set-character', (event, id) => {
+    hideMenuWindow();
+    setCharacter(resolveCharacter(id, getCharactersDir()));
+    sendToPet('reload-animations', getActiveAnimationConfig());
+    return { success: true };
+  });
 
   // ====== 寵物設定 ======
 
@@ -192,7 +218,7 @@ function registerIpcHandlers() {
   // 請求收起選單
   ipcMain.on('menu-close', () => hideMenuWindow());
 
-  ipcMain.handle('get-all-config', () => getAllConfig());
+  ipcMain.handle('get-all-config', () => ({ ...getAllConfig(), animations: getActiveAnimationConfig() }));
 
   // ====== 視窗操作 ======
 
@@ -250,53 +276,6 @@ function registerIpcHandlers() {
     assets: path.join(__dirname, '..', '..', 'assets', 'animations'),
     projectRoot: path.join(__dirname, '..', '..')
   }));
-}
-
-/**
- * 掃描動畫檔案目錄
- */
-function scanAnimationFiles() {
-  const projectRoot = path.join(__dirname, '..', '..');
-  const result = { idle: [], click: [] };
-
-  const scanDirs = [
-    { idle: path.join(projectRoot, 'assets', 'animations', 'idle'), click: path.join(projectRoot, 'assets', 'animations', 'click') },
-    { idle: path.join(projectRoot, 'assets', 'thumb'), click: null }
-  ];
-
-  for (const dirs of scanDirs) {
-    if (dirs.idle && fs.existsSync(dirs.idle)) {
-      const files = fs.readdirSync(dirs.idle).filter(f => f.endsWith('.webm'));
-      for (const f of files) {
-        // 關鍵詞比對的是素材檔名（簡體），不要改成繁體
-        const isClickReaction = /点击回应|被吓|被鼠标|拖拽|炸毛|害羞|生气|开心跃动|傲娇/i.test(f);
-        const category = isClickReaction ? 'click' : 'idle';
-        const relativePath = path.relative(projectRoot, path.join(dirs.idle, f));
-        result[category].push({ name: f, path: relativePath.replace(/\\/g, '/') });
-      }
-    }
-    if (dirs.click && fs.existsSync(dirs.click)) {
-      const files = fs.readdirSync(dirs.click).filter(f => f.endsWith('.webm'));
-      for (const f of files) {
-        const relativePath = path.relative(projectRoot, path.join(dirs.click, f));
-        result.click.push({ name: f, path: relativePath.replace(/\\/g, '/') });
-      }
-    }
-  }
-
-  result.idle = deduplicateByName(result.idle);
-  result.click = deduplicateByName(result.click);
-  console.log(`📁 掃描動畫: ${result.idle.length} 個閒置, ${result.click.length} 個點擊反應`);
-  return result;
-}
-
-function deduplicateByName(list) {
-  const seen = new Set();
-  return list.filter(item => {
-    if (seen.has(item.name)) return false;
-    seen.add(item.name);
-    return true;
-  });
 }
 
 module.exports = { registerIpcHandlers };
