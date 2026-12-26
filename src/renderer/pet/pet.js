@@ -245,6 +245,9 @@ function setupEventListeners() {
   container.addEventListener('contextmenu', onContextMenu);
 
   elements.video.addEventListener('error', onVideoError);
+  elements.video.addEventListener('loadedmetadata', () => {
+    window.petAPI.reportVideoSize({ width: elements.video.videoWidth, height: elements.video.videoHeight });
+  });
   document.addEventListener('keydown', onKeyDown);
 }
 

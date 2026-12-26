@@ -33,6 +33,8 @@ contextBridge.exposeInMainWorld('settingsAPI', {
   getPetConfig: () => ipcRenderer.invoke('get-pet-config'),
   // 更新寵物設定
   setPetConfig: (config) => ipcRenderer.invoke('set-pet-config', config),
+  // 桌寵大小的上限（{ width, height, maxScale }，素材還沒載入時為 null）
+  getPetSizeLimit: () => ipcRenderer.invoke('get-pet-size-limit'),
   // 選擇動畫檔案
   selectAnimationFile: () => ipcRenderer.invoke('select-animation-file'),
   // 取得應用路徑

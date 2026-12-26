@@ -76,6 +76,7 @@ function cacheElements() {
   elements.opacityValue = document.getElementById('opacity-value');
   elements.petScale = document.getElementById('pet-scale');
   elements.scaleValue = document.getElementById('scale-value');
+  elements.scaleHint = document.getElementById('scale-hint');
   elements.petAutoStart = document.getElementById('pet-auto-start');
   elements.btnSavePet = document.getElementById('btn-save-pet');
 
@@ -196,10 +197,14 @@ function setupEventListeners() {
     elements.opacityValue.textContent = Math.round(elements.petOpacity.value * 100) + '%';
   });
 
-  // 寵物大小
+  // 寵物大小：拖動即時預覽（防抖寫盤）
   elements.petScale.addEventListener('input', () => {
-    elements.scaleValue.textContent = parseFloat(elements.petScale.value).toFixed(1) + 'x';
+    state.config.pet.scale = parseFloat(elements.petScale.value);
+    renderScaleValue();
+    queueScalePreview();
   });
+  // 切換角色或把桌寵移到別的螢幕後，上限可能不同，回到設定頁時重新取得
+  window.addEventListener('focus', refreshSizeLimit);
 
   // 視窗裁剪：拖動即時預覽（防抖寫盤）
   elements.crop.addEventListener('input', () => {
@@ -297,7 +302,8 @@ function populateForms() {
   elements.petOpacity.value = pet.opacity || 1;
   elements.opacityValue.textContent = Math.round((pet.opacity || 1) * 100) + '%';
   elements.petScale.value = pet.scale || 1;
-  elements.scaleValue.textContent = (pet.scale || 1).toFixed(1) + 'x';
+  renderScaleValue();
+  refreshSizeLimit();
   elements.petAutoStart.checked = pet.autoStart === true;
 
   // 視窗裁剪
@@ -483,6 +489,46 @@ async function saveAnimationConfig() {
   }
 }
 
+/** 桌寵大小上限（目前動畫的原始解析度）；還不知道時為 null */
+let sizeLimit = null;
+
+async function refreshSizeLimit() {
+  try {
+    sizeLimit = await window.settingsAPI.getPetSizeLimit();
+  } catch (e) {
+    console.warn('桌寵大小上限取得失敗:', e.message);
+  }
+  if (!sizeLimit) return;
+  elements.petScale.min = String(Math.min(0.5, sizeLimit.maxScale));
+  elements.petScale.max = String(sizeLimit.maxScale);
+  // 儲存的大小可能超過目前上限；滑桿停在上限，但不改動儲存值，換回較大的素材時會恢復
+  elements.petScale.value = String(state.config.pet.scale || 1);
+  elements.scaleHint.textContent =
+    `拖動時立即套用，最大為動畫的原始解析度 ${sizeLimit.width} × ${sizeLimit.height}。`;
+  renderScaleValue();
+}
+
+/** 以原始解析度的百分比顯示目前大小 */
+function renderScaleValue() {
+  const scale = parseFloat(elements.petScale.value);
+  elements.scaleValue.textContent = sizeLimit
+    ? Math.round((scale / sizeLimit.maxScale) * 100) + '%'
+    : scale.toFixed(1) + 'x';
+}
+
+let scalePreviewTimer = null;
+function queueScalePreview(delay = 120) {
+  if (scalePreviewTimer) clearTimeout(scalePreviewTimer);
+  scalePreviewTimer = setTimeout(async () => {
+    scalePreviewTimer = null;
+    try {
+      await window.settingsAPI.setPetConfig({ scale: state.config.pet.scale });
+    } catch (e) {
+      console.error('大小預覽失敗:', e);
+    }
+  }, delay);
+}
+
 /**
  * 畫面裁剪即時預覽（防抖，避免拖動滑桿時頻繁寫盤）
  */
@@ -572,7 +618,7 @@ function previewPhrase() {
 async function savePetConfig() {
   const config = {
     opacity: parseFloat(elements.petOpacity.value),
-    scale: parseFloat(elements.petScale.value),
+    scale: state.config.pet.scale,
     autoStart: elements.petAutoStart.checked,
     ...readCropConfig()
   };

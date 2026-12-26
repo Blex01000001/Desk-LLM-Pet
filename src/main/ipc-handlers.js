@@ -21,7 +21,7 @@ const { importCharacterPack } = require('./character-importer');
 const { createSettingsWindow } = require('./settings-window');
 const {
   togglePetWindow, setPetSize, setPetOpacity,
-  getPetWindow, notifyGeometryChange, calcWindowSize
+  getPetWindow, notifyGeometryChange, calcWindowSize, getPetSizeLimit, setPetVideoSize
 } = require('./pet-window');
 const { showBubble, hideBubble, applyBubbleSize, createBubbleWindow } = require('./bubble-window');
 const {
@@ -170,6 +170,10 @@ function registerIpcHandlers() {
     }
     return { success: true };
   });
+
+  // 桌寵大小的上限 = 目前動畫素材的原始解析度
+  ipcMain.handle('get-pet-size-limit', () => getPetSizeLimit());
+  ipcMain.on('pet-video-size', (event, size) => setPetVideoSize(size));
 
   // ====== 氣泡（獨立懸浮視窗） ======
 
