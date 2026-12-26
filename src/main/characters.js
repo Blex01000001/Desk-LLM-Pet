@@ -1,7 +1,7 @@
 /**
  * 桌寵角色
  * 預設角色「大肥魚」使用專案的 assets/animations；使用者加入的角色放在使用者資料目錄的 characters/<id>/：
- *   character.json（name、icon）、idle/*.webm、click/*.webm
+ *   character.json（name、icon）、idle/*.webm、click/*.webm，以及 extra/*.webm（只能從選單選，不隨機播放）
  * 放在專案外面，更新程式時不會被動到，也不會被 git 提交
  * 純檔案掃描，不依賴 Electron（目錄由呼叫端傳入），方便自檢直接覆蓋
  */
@@ -56,7 +56,7 @@ function resolveCharacter(id, charactersDir) {
 }
 
 function scanCharacterDir(dir) {
-  return { idle: listWebm(path.join(dir, 'idle')), click: listWebm(path.join(dir, 'click')) };
+  return { idle: listWebm(path.join(dir, 'idle')), click: listWebm(path.join(dir, 'click')), extra: listWebm(path.join(dir, 'extra')) };
 }
 
 /** 掃描角色的動畫檔案；id 必須先經過 resolveCharacter */

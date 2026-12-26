@@ -41,6 +41,7 @@ DeskLLMPet/
 │   │   ├── settings-window.js   # 設定視窗
 │   │   ├── tray.js              # 系統匣（含外掛選單項）
 │   │   ├── characters.js        # 角色清單與動畫掃描
+│   │   ├── character-importer.js # 角色包 zip 匯入
 │   │   └── ipc-handlers.js      # 本體 IPC
 │   ├── preload/                 # 各視窗 preload
 │   ├── renderer/                # 各視窗頁面

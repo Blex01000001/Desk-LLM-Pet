@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('menuAPI', {
   // 「切換角色」
   getCharacters: () => ipcRenderer.invoke('get-characters'),
   setCharacter: (id) => ipcRenderer.invoke('set-character', id),
+  importCharacter: () => ipcRenderer.invoke('import-character'),
   // 「選擇動作」用的目前角色全部動畫（不受設定頁的隨機播放勾選影響）
   getAvailableAnimations: () => ipcRenderer.invoke('get-available-animations'),
 

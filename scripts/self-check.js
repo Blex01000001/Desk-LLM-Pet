@@ -858,6 +858,62 @@ check('使用者角色從資料目錄載入，不完整或不存在的角色退�
   assert(!path.isAbsolute(scanCharacterAnimations('default', dir).idle[0].path), '大肥魚維持相對路徑');
 });
 
+check('角色包匯入：正確分類、可更新，拒絕危險或無效的 zip 且不留殘檔', () => {
+  const AdmZip = require('adm-zip');
+  const { importCharacterPack } = require('../src/main/character-importer');
+  const { scanCharacterAnimations } = require('../src/main/characters');
+  const dir = path.join(CHECK_TMP, 'imported');
+  const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.from('fixture')]);
+  const config = {
+    pets: [{ name: '測試狗' }],
+    animations: { idle: ['idle'], drag: ['hang'], clicks: ['hop'], categories: [{ actions: ['hop', 'read'] }], turn: ['turn'] }
+  };
+  const pack = (file, { id = 'pup', names = ['idle', 'hang', 'hop', 'read', 'turn'], data = webm, tweak } = {}) => {
+    const zip = new AdmZip();
+    zip.addFile(`${id}-config.json`, Buffer.from(JSON.stringify(config)));
+    for (const n of names) zip.addFile(`${id}-animation/${n}.webm`, data);
+    zip.addFile('install.ps1', Buffer.from('不應被解壓'));
+    if (tweak) tweak(zip);
+    const out = path.join(CHECK_TMP, file);
+    zip.writeZip(out);
+    return out;
+  };
+  const list = () => (fs.existsSync(dir) ? fs.readdirSync(dir).sort().join('|') : '');
+  const names = (items) => items.map((i) => i.name).sort().join('|');
+
+  const result = importCharacterPack(pack('good.zip'), dir);
+  assertEqual(`${result.id}/${result.name}/${result.count}`, 'pup/測試狗/5', '匯入結果');
+  const scanned = scanCharacterAnimations('pup', dir);
+  assertEqual(names(scanned.idle), 'idle.webm|read.webm', '閒置');
+  assertEqual(names(scanned.click), 'hop.webm', '點擊');
+  assertEqual(names(scanned.extra), 'drag.webm|turn.webm', '拖曳與銜接動作');
+  assertEqual(fs.readdirSync(path.join(dir, 'pup')).sort().join('|'), 'character.json|click|extra|idle', '其他檔案不解壓');
+
+  const rejects = (label, file, limits) => {
+    let error = null;
+    try { importCharacterPack(file, dir, limits); } catch (e) { error = e; }
+    assert(error, `應該拒絕：${label}`);
+    assertEqual(list(), 'pup', `拒絕後不留殘檔：${label}`);
+    assertEqual(scanCharacterAnimations('pup', dir).idle.length, 2, `拒絕後原角色不變：${label}`);
+  };
+  rejects('路徑逃逸', pack('escape.zip', { tweak: (zip) => { zip.addFile('x', webm); zip.getEntry('x').entryName = '../../evil.webm'; } }));
+  rejects('符號連結', pack('link.zip', { tweak: (zip) => { zip.addFile('pup-animation/l.webm', webm); zip.getEntry('pup-animation/l.webm').header.attr = (0o120777 << 16) >>> 0; } }));
+  rejects('不是 WebM', pack('fake.zip', { data: Buffer.from('MZ not a video') }));
+  rejects('覆蓋大肥魚', pack('default.zip', { id: 'default' }));
+  rejects('Windows 保留名', pack('reserved.zip', { id: 'con' }));
+  rejects('沒有動畫', pack('empty.zip', { names: [] }));
+  rejects('多個角色', pack('two.zip', { tweak: (zip) => zip.addFile('b-config.json', Buffer.from('{}')) }));
+  rejects('解壓後過大', pack('big.zip'), { maxTotalBytes: 20 });
+
+  importCharacterPack(pack('update.zip', { names: ['idle'] }), dir);
+  assertEqual(list(), 'pup', '更新後只有一份');
+  assertEqual(fs.readdirSync(path.join(dir, 'pup')).join('|'), 'character.json|idle', '更新會換掉舊動畫');
+  fs.writeFileSync(path.join(dir, 'pup', 'character.json'), '{"name":"自己做的"}');
+  let refused = false;
+  try { importCharacterPack(pack('good.zip'), dir); } catch (e) { refused = true; }
+  assert(refused, '不覆蓋使用者自己建立的角色');
+});
+
 check('每個角色的動畫勾選分開儲存', () => {
   const Module = require('module');
   const originalLoad = Module._load;

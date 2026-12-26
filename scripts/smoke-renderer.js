@@ -279,6 +279,37 @@ async function main() {
     characterState.restored.src.includes('/assets/animations/idle/') && !!characterState.restored.drag,
     JSON.stringify(characterState));
 
+  // 匯入角色包：從選單按下匯入，換上新角色並用上包裡的拖曳動畫
+  let importState = {};
+  const originalOpenDialog = dialog.showOpenDialog;
+  try {
+    const clip = (type, index) => path.join(fixtureDir, type, `動作 ${index}.webm`);
+    const zip = new AdmZip();
+    zip.addFile('smoke-pack-config.json', Buffer.from(JSON.stringify({
+      pets: [{ name: '匯入角色' }], animations: { idle: ['stand'], clicks: ['hop'], drag: ['hang'] }
+    })));
+    zip.addLocalFile(clip('idle', 0), 'smoke-pack-animation', 'stand.webm');
+    zip.addLocalFile(clip('click', 0), 'smoke-pack-animation', 'hop.webm');
+    zip.addLocalFile(clip('idle', 1), 'smoke-pack-animation', 'hang.webm');
+    const zipPath = path.join(SMOKE_USER_DATA, 'smoke-pack.zip');
+    zip.writeZip(zipPath);
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [zipPath] });
+    const imported = await menu.win.webContents.executeJavaScript(`(async () => {
+      document.querySelector('[data-page="characters"]').click();
+      await new Promise((r) => setTimeout(r, 300));
+      const button = document.querySelector('[data-import]');
+      return { button: !!button, result: await window.menuAPI.importCharacter() };
+    })()`);
+    importState = { imported, pet: await sendToPet() };
+    await pickCharacter('default');
+    await sendToPet();
+  } catch (e) { importState = { error: e.message }; } finally { dialog.showOpenDialog = originalOpenDialog; }
+  record('匯入角色包：立刻換上新角色，拖曳動畫也可用',
+    !importState.error && importState.imported.button && importState.imported.result.success === true &&
+    importState.pet.src.includes('/characters/smoke-pack/idle/stand.webm') && importState.pet.ready >= 2 &&
+    /smoke-pack\/extra\/drag\.webm$/.test(importState.pet.drag || ''),
+    JSON.stringify(importState));
+
   // ---------- 3. 設定頁面 ----------
   const settings = createPage('src/renderer/settings/settings.html', 'src/preload/settings-preload.js', '設定');
   await settings.load();

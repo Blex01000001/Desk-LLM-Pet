@@ -17,6 +17,7 @@ const {
 } = require('../shared/store');
 const { fetchBalance, formatBalanceText } = require('../shared/deepseek-api');
 const { listCharacters, resolveCharacter, scanCharacterAnimations } = require('./characters');
+const { importCharacterPack } = require('./character-importer');
 const { createSettingsWindow } = require('./settings-window');
 const {
   togglePetWindow, setPetSize, setPetOpacity,
@@ -127,6 +128,28 @@ function registerIpcHandlers() {
     setCharacter(resolveCharacter(id, getCharactersDir()));
     sendToPet('reload-animations', getActiveAnimationConfig());
     return { success: true };
+  });
+
+  // 選擇下載好的角色包 zip → 匯入並立刻換上；檔案只存在使用者資料目錄
+  ipcMain.handle('import-character', async () => {
+    hideMenuWindow();
+    const { canceled, filePaths } = await dialog.showOpenDialog({
+      title: '選擇角色包',
+      filters: [{ name: '角色包', extensions: ['zip'] }],
+      properties: ['openFile']
+    });
+    if (canceled || filePaths.length === 0) return { success: false, canceled: true };
+    try {
+      const { id, name, count } = importCharacterPack(filePaths[0], getCharactersDir());
+      setCharacter(id);
+      sendToPet('reload-animations', getActiveAnimationConfig());
+      showBubble({ kind: 'text', text: `🎉 已匯入「${name}」，共 ${count} 個動作`, duration: 4000 });
+      return { success: true, id };
+    } catch (e) {
+      console.warn('角色包匯入失敗:', e.message);
+      showBubble({ kind: 'text', text: `⚠️ 匯入失敗：${e.message}`, duration: 6000 });
+      return { success: false, error: e.message };
+    }
   });
 
   // ====== 寵物設定 ======

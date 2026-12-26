@@ -856,6 +856,7 @@ module.exports = {
   normalizeEntryName,
   shouldIgnoreEntry,
   isSymlinkEntry,
+  openPackage,
   inspectPackage,
   installPackage,
   uninstallPackage,

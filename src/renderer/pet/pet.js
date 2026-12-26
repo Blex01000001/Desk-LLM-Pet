@@ -14,6 +14,7 @@ const state = {
   clickPool: [],
   dragAnimPath: null,          // 拖曳動畫路徑（角色沒有拖曳動畫時為 null，拖曳時維持目前動畫）
   character: 'default',
+  extraAnims: [],              // 不隨機播放的動作（例如匯入角色的拖曳動畫）
 
   isDragging: false,
   dragStartX: 0,
@@ -134,6 +135,7 @@ async function loadAnimations() {
     const animations = await window.petAPI.getAvailableAnimations();
     const allIdle = animations.idle || [];
     const allClick = animations.click || [];
+    state.extraAnims = animations.extra || [];
     const savedIdle = state._savedIdlePool || [];
     const savedClick = state._savedClickPool || [];
 
@@ -155,8 +157,9 @@ async function loadAnimations() {
  */
 function findDragAnimation() {
   // 在所有動畫中尋找拖曳動畫（素材檔名是簡體，不要改成繁體）
-  const allAnims = [...state.idlePool, ...state.clickPool];
-  const dragAnim = allAnims.find(a => /被鼠标拖拽|拖拽悬空/i.test(a.name));
+  const allAnims = [...state.idlePool, ...state.clickPool, ...state.extraAnims];
+  // drag.webm 是匯入角色包時的固定檔名
+  const dragAnim = allAnims.find(a => a.name === 'drag.webm' || /被鼠标拖拽|拖拽悬空/i.test(a.name));
   state.dragAnimPath = dragAnim ? dragAnim.path : null;
 }
 
@@ -540,8 +543,8 @@ function playClickAnimation() {
 async function playChosenAnimation(filePath) {
   let anim = null;
   try {
-    const { idle = [], click = [] } = await window.petAPI.getAvailableAnimations();
-    anim = [...idle, ...click].find((a) => a.path === filePath);
+    const { idle = [], click = [], extra = [] } = await window.petAPI.getAvailableAnimations();
+    anim = [...idle, ...click, ...extra].find((a) => a.path === filePath);
   } catch (e) { console.error('載入動畫列表失敗:', e); }
   if (!anim) { showBubble('⚠️ 找不到這個動作', 2000); return; }
   if (state.isDragging) return;
