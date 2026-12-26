@@ -10,14 +10,9 @@
   <!-- 桌寵主體容器：視窗只顯示動畫中間一塊（裁剪），氣泡與右鍵選單都由獨立視窗負責 -->
   <div id="pet-container">
     <!-- 動畫播放區域（尺寸 = 視窗 / 裁剪比例，超出部分被容器裁掉） -->
-    <video
-      id="pet-video"
-      autoplay
-      loop
-      muted
-      playsinline
-      preload="auto"
-    ></video>
+    <!-- 兩個 video 輪流使用：下一個動作在背後載入好才換上來，換動作時畫面不會中斷 -->
+    <video class="pet-video active" autoplay muted playsinline preload="auto"></video>
+    <video class="pet-video" autoplay muted playsinline preload="auto"></video>
   </div>
 
   <script src="pet.js"></script>

@@ -25,6 +25,8 @@ const state = {
 
   balanceTimer: null,
   placeholderAnimId: null,
+  loadingVideo: null,          // 正在背後載入、還沒換上來的影片元素
+  playId: 0,                   // 每次播放加一，用來忽略已被取代的載入
 
   balance: {
     enabled: true,
@@ -55,6 +57,8 @@ const BALANCE_FIRST_DELAY = 3000;
 const BALANCE_MANUAL_COOLDOWN = 5000;
 /** 動畫載入失敗後，換下一個閒置動畫前的等待時間（毫秒） */
 const VIDEO_ERROR_RETRY_DELAY = 3000;
+/** 換上新影片後，釋放舊影片前的等待時間（毫秒） */
+const VIDEO_RELEASE_DELAY = 200;
 /** 雙擊判定閾值（毫秒）：拿不到系統點擊次數時，兩次單擊間隔小於它算一次雙擊 */
 const DOUBLE_CLICK_MS = 400;
 
@@ -64,7 +68,8 @@ const DEFAULT_PHRASES = ['戳我幹嘛~', '嘿嘿 😊', '🐾 嗷嗚~嗷嗚~', 
 // ====== DOM 元素 ======
 const elements = {
   container: document.getElementById('pet-container'),
-  video: document.getElementById('pet-video')
+  videos: [...document.querySelectorAll('.pet-video')],
+  video: document.querySelector('.pet-video.active')   // 目前顯示中的那一個
 };
 
 // ====== 初始化 ======
@@ -244,9 +249,11 @@ function setupEventListeners() {
   document.addEventListener('mouseup', onMouseUp);
   container.addEventListener('contextmenu', onContextMenu);
 
-  elements.video.addEventListener('error', onVideoError);
-  elements.video.addEventListener('loadedmetadata', () => {
-    window.petAPI.reportVideoSize({ width: elements.video.videoWidth, height: elements.video.videoHeight });
+  elements.videos.forEach((video) => {
+    video.addEventListener('error', onVideoError);
+    video.addEventListener('loadedmetadata', () => {
+      window.petAPI.reportVideoSize({ width: video.videoWidth, height: video.videoHeight });
+    });
   });
   document.addEventListener('keydown', onKeyDown);
 }
@@ -306,17 +313,7 @@ function triggerDragAnimation() {
   // 如果正在播放點擊動畫，優先拖曳動畫
   state.isPlayingClick = false;
 
-  const animPath = state.dragAnimPath;
-  if (animPath) {
-    playVideoOnce(animPath, () => {
-      // 拖曳動畫結束後循環播放
-      if (state.isPlayingDrag) {
-        playVideoOnce(animPath, () => {
-          if (state.isPlayingDrag) playVideo(animPath, true);
-        });
-      }
-    });
-  }
+  if (state.dragAnimPath) playVideo(state.dragAnimPath, true);
 }
 
 // ====== 互動處理 ======
@@ -560,57 +557,51 @@ async function playChosenAnimation(filePath) {
 
 /**
  * 播放影片（循環或單次）
- * 結束回呼統一放在 video.onended，換影片時會一併換掉，舊影片的回呼不會誤觸發
+ * 新影片在背後的 video 載入，第一幀準備好才換上來；在那之前目前的畫面留著，
+ * 所以換動作時桌寵不會消失或變透明
  * @param {string} filePath 相對於專案根目錄的影片路徑
  * @param {boolean} [loop] 是否循環
  * @param {Function|null} [onEnded] 單次播放結束後的回呼
  */
 function playVideo(filePath, loop = true, onEnded = null) {
-  const video = elements.video;
-  video.style.display = '';
-  const canvas = document.getElementById('placeholder-canvas');
-  if (canvas) canvas.style.display = 'none';
-  if (state.placeholderAnimId) { cancelAnimationFrame(state.placeholderAnimId); state.placeholderAnimId = null; }
+  const video = elements.videos.find((v) => v !== elements.video);
+  // 目前的影片即將被換掉，它的結束回呼不能再觸發
+  elements.video.onended = null;
 
-  video.classList.add('switching');
-  const fullPath = getAssetPath(filePath);
+  const playId = ++state.playId;
+  const show = () => {
+    // 載入期間又換了別的影片時，這次就不算數
+    if (state.loadingVideo === video && state.playId === playId) showVideo(video);
+  };
+  state.loadingVideo = video;
   video.loop = loop;
-  video.onended = onEnded;
-  video.src = fullPath;
-
-  video.play().then(() => {
-    setTimeout(() => video.classList.remove('switching'), 200);
-  }).catch((e) => {
+  video.onended = () => {
+    show();   // 視窗隱藏時幀回呼會延遲，很短的影片可能先播完
+    if (onEnded) onEnded();
+  };
+  video.src = getAssetPath(filePath);
+  video.requestVideoFrameCallback(show);
+  video.play().catch((e) => {
     console.warn('影片播放失敗:', filePath, e.message);
-    video.classList.remove('switching');
   });
 }
 
-/**
- * 播放影片（單次，帶回呼）- 用於拖曳動畫
- */
-function playVideoOnce(filePath, onEnded) {
-  const video = elements.video;
-  video.style.display = '';
-  const canvas = document.getElementById('placeholder-canvas');
-  if (canvas) canvas.style.display = 'none';
-  if (state.placeholderAnimId) { cancelAnimationFrame(state.placeholderAnimId); state.placeholderAnimId = null; }
+/** 把載入好的影片換到前面，並釋放原本那一個 */
+function showVideo(video) {
+  const previous = elements.video;
+  state.loadingVideo = null;
+  elements.video = video;
+  video.classList.add('active');
+  previous.classList.remove('active');
+  hidePlaceholder();
 
-  video.loop = false;
-  const fullPath = getAssetPath(filePath);
-  video.src = fullPath;
-
-  const handler = () => {
-    video.onended = null;
-    if (onEnded) onEnded();
-  };
-  video.onended = handler;
-
-  video.play().catch((e) => {
-    console.warn('拖曳動畫播放失敗:', e.message);
-    // 已經換成別的影片時，不要動到新影片的回呼
-    if (video.onended === handler) handler();
-  });
+  previous.pause();
+  // 等新畫面真的顯示出來再釋放，否則舊畫面會先消失
+  setTimeout(() => {
+    if (previous === elements.video || previous === state.loadingVideo) return;
+    previous.removeAttribute('src');
+    previous.load();
+  }, VIDEO_RELEASE_DELAY);
 }
 
 /**
@@ -632,7 +623,9 @@ function getAssetPath(relativePath) {
 }
 
 function onVideoError(e) {
-  const video = elements.video;
+  const video = e.currentTarget;
+  // 已經在載入別的影片時，舊影片的錯誤不用處理
+  if (video !== (state.loadingVideo || elements.video)) return;
   const src = video.src || '';
   console.warn('影片載入錯誤:', decodeURIComponent(src.substring(src.lastIndexOf('/') + 1)));
   if (!src || src === 'file:///' || src === 'file://') {
@@ -642,6 +635,7 @@ function onVideoError(e) {
 
   // 載入失敗的影片不會觸發 ended，稍後主動換下一個，避免桌寵停住
   setTimeout(() => {
+    if (video !== (state.loadingVideo || elements.video)) return;
     if (!video.error || video.src !== src || state.isPlayingDrag) return;
     state.isPlayingClick = false;
     playRandomIdle();
@@ -650,10 +644,20 @@ function onVideoError(e) {
 
 // ====== Canvas 佔位動畫 ======
 
+function hidePlaceholder() {
+  const canvas = document.getElementById('placeholder-canvas');
+  if (canvas) canvas.style.display = 'none';
+  if (state.placeholderAnimId) { cancelAnimationFrame(state.placeholderAnimId); state.placeholderAnimId = null; }
+}
+
 function createPlaceholderAnimation() {
-  const video = elements.video;
   const container = elements.container;
-  video.style.display = 'none';
+  state.loadingVideo = null;
+  elements.videos.forEach((video) => {
+    video.onended = null;
+    video.pause();
+    video.classList.remove('active');
+  });
 
   let canvas = document.getElementById('placeholder-canvas');
   if (!canvas) {
@@ -661,7 +665,7 @@ function createPlaceholderAnimation() {
     canvas.id = 'placeholder-canvas';
     canvas.width = 200; canvas.height = 200;
     canvas.style.cssText = 'width:100%;height:100%;object-fit:contain;';
-    container.insertBefore(canvas, video);
+    container.insertBefore(canvas, container.firstChild);
   }
   canvas.style.display = 'block';
   const ctx = canvas.getContext('2d');

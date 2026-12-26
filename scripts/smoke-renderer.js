@@ -196,6 +196,24 @@ async function main() {
     JSON.stringify(petPage));
 
   // 桌寵視窗不存在（或已隱藏）時，右鍵請求必須安全失敗而不是拋異常
+  // 換動作時，顯示中的影片必須一直有畫面，直到下一個載入好才換上
+  const switching = await pet.win.webContents.executeJavaScript(`(async () => {
+    const active = () => document.querySelector('.pet-video.active');
+    const wait = async (done) => {
+      for (let i = 0; i < 200 && !done(); i += 1) await new Promise((r) => setTimeout(r, 10));
+    };
+    await wait(() => active().readyState >= 2);
+    const before = active();
+    let blank = 0;
+    playRandomIdle();
+    await wait(() => {
+      if (active().readyState < 2 || getComputedStyle(active()).opacity !== '1') blank += 1;
+      return active() !== before;
+    });
+    return { switched: active() !== before, blank };
+  })()`).catch((e) => ({ error: e.message }));
+  record('桌寵頁面：換動作時畫面不中斷', switching.switched === true && switching.blank === 0, JSON.stringify(switching));
+
   const petMenuOffline = await pet.win.webContents.executeJavaScript(
     `window.petAPI.openPetMenu({ x: 5, y: 5 })`
   ).catch((e) => ({ error: e.message }));
@@ -255,7 +273,7 @@ async function main() {
     pet.win.webContents.send('reload-animations', getAnimationConfig());
     await new Promise((r) => setTimeout(r, 600));
     return pet.win.webContents.executeJavaScript(
-      `({ src: decodeURIComponent(document.getElementById('pet-video').src), ready: document.getElementById('pet-video').readyState,
+      `({ src: decodeURIComponent(document.querySelector('.pet-video.active').src), ready: document.querySelector('.pet-video.active').readyState,
           idle: window.petState.idlePool.length, click: window.petState.clickPool.length, drag: window.petState.dragAnimPath })`);
   };
   let characterState = {};

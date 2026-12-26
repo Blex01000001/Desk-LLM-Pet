@@ -38,7 +38,7 @@ html, body {
 
 /* ====== 影片元素 ====== */
 /* 動畫本身按 (100% / 裁剪比例) 渲染：視窗變小，寵物大小不變，只是周圍背景被裁掉 */
-#pet-video {
+.pet-video {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -49,13 +49,14 @@ html, body {
   /* 禁止拖曳圖片 */
   -webkit-user-drag: none;
   pointer-events: none;
-  transition: opacity 0.2s ease;
+  /* 不能設成 0：完全透明的影片不會被合成，換上來的那一刻會閃一格空白 */
+  opacity: 0.01;
   transform: translate(-50%, -50%) translate(var(--pet-offset-x, 0%), var(--pet-offset-y, 0%));
 }
 
-/* 影片切換時的淡入淡出效果 */
-#pet-video.switching {
-  opacity: 0.5;
+/* 目前顯示中的影片；另一個在背後載入下一個動作 */
+.pet-video.active {
+  opacity: 1;
 }
 
 /* ====== 狀態指示器 ====== */
